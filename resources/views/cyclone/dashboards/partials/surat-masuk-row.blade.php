@@ -74,6 +74,14 @@
     $canSelesai        = $isDanpus && $isTujuanUtama && $sudahDikonfirmasi && ! $s->isSelesai() && $riwayatCount >= 2;
     $canDisposisiUlang = $canSelesai;
 
+    // Danpus: Surat Keluar dari satuan LAIN yang belum dikonfirmasi bisa DITERUSKAN
+    // ke Wadan (selain Konfirmasi) -- prosesnya sama seperti surat buatan Danpus
+    // sendiri. Hanya di langkah pertama (belum pernah diteruskan oleh Danpus).
+    $canTeruskanDanpus = $isDanpus && $isTujuanUtama && ! $sudahDikonfirmasi && ! $s->isSelesai()
+        && ! in_array($kodePengirim, ['DANPUS', 'WADAN'], true)
+        && ! $s->riwayats->contains(fn ($r) => $r->aksi === \App\Models\LaporanSuratRiwayat::AKSI_TERUSKAN
+            && (int) $r->pengirim_satuan_id === (int) $satuan->id);
+
     // ALUR NAIK -- Wadan menerima BALASAN dari satuan pelaksana: cukup
     // Konfirmasi lalu Teruskan ke Danpus (tanpa form disposisi/tindakan lagi,
     // karena field surat tidak diinput ulang).
@@ -211,6 +219,7 @@
         data-can-ke-wadan="{{ $canKeWadan ? '1' : '0' }}"
         data-can-selesai="{{ $canSelesai ? '1' : '0' }}"
         data-can-disposisi-ulang="{{ $canDisposisiUlang ? '1' : '0' }}"
+        data-can-teruskan-danpus="{{ $canTeruskanDanpus ? '1' : '0' }}"
         @if($canConfirm)
         data-confirm-action="{{ route('laporan-surat.konfirmasi', $s) }}"
         data-confirm-token="{{ csrf_token() }}"
@@ -224,6 +233,9 @@
         @if($canTeruskan || $canDisposisiUlang || $wadanModeSimpel)
         data-teruskan-action="{{ route('laporan-surat.teruskan', $s) }}"
         data-disposisi-ulang-action="{{ route('laporan-surat.disposisi-ulang', $s) }}"
+        @endif
+        @if($canTeruskanDanpus)
+        data-teruskan-danpus-action="{{ route('laporan-surat.teruskan-danpus', $s) }}"
         @endif
         @if($canKeDanpus || $wadanNaik)
         data-ke-danpus-action="{{ route('laporan-surat.ke-danpus', $s) }}"

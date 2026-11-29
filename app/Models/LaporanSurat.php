@@ -324,6 +324,26 @@ class LaporanSurat extends Model
         return $this->balasanNaikSiklusIni()->isNotEmpty();
     }
 
+    /**
+     * Surat dari satuan LAIN (bukan Danpus/Wadan) yang sudah DITERUSKAN Danpus
+     * ke Wadan lewat tombol "Teruskan" di Surat Masuk Danpus
+     * (LaporanSuratController::teruskanDanpus()). Surat jenis ini berjalan
+     * seperti surat buatan Danpus (Danpus -> Wadan -> satuan tujuan akhir)
+     * dan tuntas begitu satuan tujuan akhir konfirmasi.
+     */
+    public function isDiteruskanDanpus(): bool
+    {
+        $kodePengirim = strtoupper((string) ($this->satuan->kode ?? ''));
+        if ($kodePengirim === '' || in_array($kodePengirim, ['DANPUS', 'WADAN'], true)) {
+            return false;
+        }
+
+        return $this->riwayats()
+            ->where('aksi', LaporanSuratRiwayat::AKSI_TERUSKAN)
+            ->whereHas('pengirimSatuan', fn ($q) => $q->whereRaw('UPPER(kode) = ?', ['DANPUS']))
+            ->exists();
+    }
+
     public function isDikonfirmasi(): bool
     {
         return $this->status === self::STATUS_DIKONFIRMASI || $this->isSelesai();

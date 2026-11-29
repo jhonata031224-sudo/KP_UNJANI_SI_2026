@@ -32,6 +32,10 @@
     <button type="button" class="btn" id="suratDetailTutup">Tutup</button>
     {{-- Konfirmasi penerima utama --}}
     <button type="button" class="btn btn-primary" id="suratDetailKonfirmasi" hidden>Konfirmasi / ACC &amp; Terima</button>
+    {{-- Teruskan ke Wadan (Danpus, untuk Surat Keluar dari satuan lain; alternatif Konfirmasi) --}}
+    <button type="button" class="btn btn-primary" id="suratDetailTeruskanDanpus" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:5px"><polyline points="9 18 15 12 9 6"/></svg>Teruskan
+    </button>
     {{-- Konfirmasi tembusan / view only --}}
     <button type="button" class="btn btn-primary" id="suratDetailKonfirmasiTembusan" hidden>Konfirmasi Mengetahui</button>
     {{-- Teruskan (Wadan → Satrap) --}}
@@ -952,6 +956,7 @@ window.openSuratDetail = function(button){
   var btnKeWadan             = document.getElementById('suratDetailKeWadan');
   var btnSelesai             = document.getElementById('suratDetailSelesai');
   var btnDisposisiUlang      = document.getElementById('suratDetailDisposisiUlang');
+  var btnTeruskanDanpus      = document.getElementById('suratDetailTeruskanDanpus');
   var btnTutup               = document.getElementById('suratDetailTutup');
 
   // Reset semua action buttons terlebih dahulu (default: tersembunyi)
@@ -978,6 +983,7 @@ window.openSuratDetail = function(button){
   if (btnKeWadan) { btnKeWadan.hidden = true; btnKeWadan.onclick = null; }
   btnSelesai.hidden = true; btnSelesai.onclick = null;
   btnDisposisiUlang.hidden = true; btnDisposisiUlang.onclick = null;
+  if (btnTeruskanDanpus) { btnTeruskanDanpus.hidden = true; btnTeruskanDanpus.onclick = null; }
   if (btnTutup) btnTutup.hidden = false;
 
   // Tombol aksi HANYA muncul pada SURAT MASUK sesuai peran & kondisi surat.
@@ -1094,6 +1100,26 @@ window.openSuratDetail = function(button){
           f.method = 'POST'; f.action = button.dataset.confirmAction;
           f.innerHTML = '<input name="_token" value="' + (button.dataset.confirmToken || csrf) + '"><input name="_method" value="PATCH">';
           document.body.appendChild(f); f.submit();
+        }
+      };
+    }
+
+    // 1b. Teruskan ke Wadan (Danpus: Surat Keluar dari satuan lain). Membuka
+    //     form prioritas + tindakan; disposisi & tujuan terkunci ke WADAN.
+    if (btnTeruskanDanpus && button.dataset.canTeruskanDanpus === '1') {
+      btnTeruskanDanpus.hidden = false;
+      btnTeruskanDanpus.onclick = function(){
+        if (typeof window.bukaSuratTeruskanModal === 'function') {
+          window.bukaSuratTeruskanModal({
+            action        : button.dataset.teruskanDanpusAction,
+            method        : 'POST',
+            title         : 'Teruskan Surat ke Wadan',
+            sub           : 'Tentukan jenis surat & tindakan. Disposisi otomatis ke WADAN, lalu Wadan meneruskan ke satuan tujuan.',
+            btnLabel      : 'Teruskan ke Wadan',
+            hideTujuan    : true,
+            hideDisposisi : true,
+            showPrioritas : true
+          });
         }
       };
     }

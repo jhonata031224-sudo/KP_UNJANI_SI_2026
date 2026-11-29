@@ -200,6 +200,9 @@ Route::patch('/laporan-surat/{laporanSurat}/konfirmasi', [LaporanSuratController
 Route::post('/laporan-surat/{laporanSurat}/teruskan', [LaporanSuratController::class, 'teruskan'])
     ->middleware(['auth', 'modul:surat'])
     ->name('laporan-surat.teruskan');
+Route::post('/laporan-surat/{laporanSurat}/teruskan-danpus', [LaporanSuratController::class, 'teruskanDanpus'])
+    ->middleware(['auth', 'modul:surat'])
+    ->name('laporan-surat.teruskan-danpus');
 Route::post('/laporan-surat/{laporanSurat}/ke-danpus', [LaporanSuratController::class, 'kembalikanKeDanpus'])
     ->middleware(['auth', 'modul:surat'])
     ->name('laporan-surat.ke-danpus');

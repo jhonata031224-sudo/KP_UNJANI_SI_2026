@@ -29,6 +29,11 @@ use Illuminate\Validation\Rule;
  *     ini perlu ditindaklanjuti, Danpus membuat Surat Keluar BARU dari sisi
  *     dia sendiri (record baru, alur Danpus -> Wadan -> tujuan seperti biasa),
  *     bukan meneruskan surat murni yang sudah tuntas ini.
+ *   - ALTERNATIF Konfirmasi: Danpus bisa menekan TERUSKAN pada Surat Keluar
+ *     satuan lain (teruskanDanpus()). Record surat yang SAMA berpindah ke
+ *     Wadan (disposisi WADAN, prioritas & tindakan dipilih Danpus) lalu
+ *     berjalan seperti surat buatan Danpus: Wadan meneruskan ke satuan tujuan
+ *     akhir, dan surat tuntas begitu satuan tujuan akhir konfirmasi.
  *   - Disposisi = penerima utama yang harus menangani surat.
  *   - Tindakan = instruksi yang harus dilakukan penerima.
  *   - Tembusan = pihak yang hanya mengetahui/menerima informasi.
@@ -624,11 +629,21 @@ class LaporanSuratController extends Controller
             && $kodePengirimAsli === 'DANPUS';
         $perluTuntaskan = $isSuratDanpusKembali && ! $laporanSurat->isSelesai();
 
+        // Surat dari satuan LAIN yang diteruskan Danpus ke Wadan (teruskanDanpus())
+        // berjalan seperti surat buatan Danpus (Danpus -> Wadan -> satuan tujuan
+        // akhir): begitu satuan tujuan akhir konfirmasi, alurnya tuntas -- surat
+        // pindah ke Arsip Surat untuk pengirim asli juga. Wadan (peneruskan) &
+        // Danpus tidak termasuk: keduanya cuma menjadi perantara.
+        $isTuntasTeruskanDanpus = ! in_array(strtoupper((string) $satuan->kode), ['DANPUS', 'WADAN'], true)
+            && ! $laporanSurat->isSelesai()
+            && $laporanSurat->isDiteruskanDanpus();
+
         $laporanSurat->update(array_merge([
             'status'            => LaporanSurat::STATUS_DIKONFIRMASI,
             'dikonfirmasi_at'   => now(),
             'dikonfirmasi_oleh' => $user->id,
         ], $isSuratMurniKeDanpus ? ['is_selesai' => true] : [],
+           $isTuntasTeruskanDanpus ? ['is_selesai' => true] : [],
            $perluTuntaskan ? ['is_selesai' => true, 'selesai_at' => now(), 'selesai_oleh' => $user->id] : []));
 
         // Catat riwayat konfirmasi penerima
@@ -642,7 +657,9 @@ class LaporanSuratController extends Controller
                 ? "Surat dikonfirmasi / ACC & Diterima oleh {$satuan->nama}. Surat dianggap tuntas -- tindak lanjut (jika ada) dibuat sebagai Surat Keluar baru oleh Danpus."
                 : ($perluTuntaskan
                     ? "Surat dikonfirmasi / ACC & Diterima oleh {$satuan->nama}. Alur surat tuntas -- Hasil / Record Copy (RC) masuk ke Urdal."
-                    : "Surat dikonfirmasi / ACC & Diterima oleh {$satuan->nama}."),
+                    : ($isTuntasTeruskanDanpus
+                        ? "Surat dikonfirmasi / ACC & Diterima oleh {$satuan->nama}. Alur surat tuntas -- surat sudah sampai di satuan tujuan akhir."
+                        : "Surat dikonfirmasi / ACC & Diterima oleh {$satuan->nama}.")),
         ]);
 
         if ($perluTuntaskan) {
@@ -721,6 +738,12 @@ class LaporanSuratController extends Controller
             // 1) Danpus sebagai pengirim asli.
             if ($kodePengirimAsli === 'DANPUS') {
                 $kabari((int) $laporanSurat->satuan_id, null);
+            }
+
+            // 1b) Satuan pengirim asli surat yang diteruskan Danpus -- kabari
+            //     suratnya sudah sampai & dikonfirmasi satuan tujuan akhir.
+            if ($isTuntasTeruskanDanpus) {
+                $kabari((int) $laporanSurat->satuan_id, '#arsip-surat');
             }
 
             if ($sampaiTujuan) {
@@ -899,6 +922,180 @@ class LaporanSuratController extends Controller
         ]);
 
         return back()->with('status', 'Surat berhasil diteruskan ke '.$tujuan->nama.'.');
+    }
+
+    /**
+     * Danpus MENERUSKAN Surat Keluar dari satuan lain (satuan -> Danpus) ke
+     * Wadan, sebagai pilihan lain di samping tombol Konfirmasi.
+     *
+     * Prosesnya sama seperti Danpus mengeluarkan surat sendiri: Danpus memilih
+     * prioritas (Biasa / Kilat / Rahasia, + deadline bila Kilat) dan tindakan,
+     * disposisi otomatis & terkunci ke WADAN, lalu surat berpindah ke Wadan
+     * (Wadan konfirmasi & meneruskan ke satuan tujuan akhir lewat teruskan()).
+     *
+     * Surat TETAP satu record yang sama (bukan surat baru), jadi riwayat dari
+     * satuan pengirim sampai satuan tujuan akhir utuh dalam satu surat. Surat
+     * baru tuntas begitu satuan tujuan akhir konfirmasi (lihat konfirmasi()).
+     * Konfirmasi biasa oleh Danpus tetap menuntaskan surat seperti sebelumnya.
+     */
+    public function teruskanDanpus(Request $request, LaporanSurat $laporanSurat): RedirectResponse
+    {
+        $user   = $request->user()->load('satuan');
+        $satuan = $user->satuan;
+        abort_unless($satuan && strtoupper((string) $satuan->kode) === 'DANPUS', 403, 'Hanya Danpus yang dapat meneruskan surat ini.');
+        abort_unless(
+            (int) $laporanSurat->tujuan_satuan_id === (int) $satuan->id,
+            403,
+            'Surat ini bukan sedang berada di Danpus.'
+        );
+        abort_if($laporanSurat->isSelesai(), 422, 'Surat ini sudah selesai.');
+        abort_if($laporanSurat->isDikonfirmasi(), 422, 'Surat ini sudah dikonfirmasi, tidak dapat diteruskan lagi.');
+
+        $laporanSurat->loadMissing('satuan');
+        $kodePengirim = strtoupper((string) ($laporanSurat->satuan->kode ?? ''));
+        abort_if(
+            in_array($kodePengirim, ['DANPUS', 'WADAN'], true),
+            422,
+            'Hanya Surat Keluar dari satuan lain yang dapat diteruskan dari sini.'
+        );
+        abort_if(
+            $laporanSurat->riwayats()
+                ->where('aksi', LaporanSuratRiwayat::AKSI_TERUSKAN)
+                ->where('pengirim_satuan_id', $satuan->id)
+                ->exists(),
+            422,
+            'Surat ini sudah pernah diteruskan oleh Danpus.'
+        );
+
+        $wadanSatuan = Satuan::whereRaw('UPPER(kode) = ?', ['WADAN'])->first();
+        abort_if(! $wadanSatuan, 500, 'Satuan Wadan belum terdaftar di sistem.');
+
+        $validated = $request->validate([
+            'prioritas'   => ['required', 'in:'.implode(',', LaporanSurat::PRIORITAS_DANPUS)],
+            'deadline_at' => ['nullable', 'date', 'required_if:prioritas,Kilat', 'after:now'],
+            'tindakan'    => ['required', 'array', 'min:1'],
+            'tindakan.*'  => ['string'],
+            'catatan'     => ['nullable', 'string', 'max:5000'],
+            'lampiran'    => ['nullable', 'file', 'max:10240'],
+        ], [
+            'prioritas.required'      => 'Prioritas wajib dipilih.',
+            'tindakan.required'       => 'Tindakan wajib dipilih minimal satu.',
+            'tindakan.min'            => 'Pilih minimal satu tindakan.',
+            'deadline_at.required_if' => 'Deadline wajib diisi untuk prioritas Kilat.',
+            'deadline_at.after'       => 'Deadline harus lebih besar dari waktu sekarang.',
+        ]);
+
+        // Danpus memutuskan prioritas surat di sini (seperti saat membuat surat
+        // sendiri). Deadline hanya diubah untuk Kilat; selain itu dibiarkan.
+        $laporanSurat->update([
+            'prioritas'   => $validated['prioritas'],
+            'deadline_at' => $validated['prioritas'] === LaporanSurat::PRIORITAS_DANPUS_KILAT
+                ? $validated['deadline_at']
+                : $laporanSurat->deadline_at,
+        ]);
+
+        $lampiranPath     = $laporanSurat->lampiran_path;
+        $lampiranNamaAsli = $laporanSurat->lampiran_nama_asli;
+
+        if ($request->hasFile('lampiran')) {
+            $file             = $request->file('lampiran');
+            $lampiranPath     = $file->store('lampiran-surat', $laporanSurat->diskLampiranBaru());
+            $lampiranNamaAsli = $file->getClientOriginalName();
+        }
+
+        // Prioritas bisa berubah (mis. jadi / tidak lagi Rahasia) -- pastikan semua
+        // berkas lampiran surat ini berada di disk yang sesuai (privat untuk Rahasia).
+        $this->selarasDiskLampiran(
+            $laporanSurat,
+            array_merge($laporanSurat->riwayats()->pluck('lampiran_path')->all(), [$lampiranPath])
+        );
+
+        $disposisi = LaporanSurat::DISPOSISI_AWAL_DANPUS;
+
+        // Konfirmasi implisit Danpus (diterima lalu langsung diteruskan), dicatat
+        // ke riwayat -- pola yang sama dengan teruskan() milik Wadan.
+        LaporanSuratRiwayat::create([
+            'laporan_surat_id'   => $laporanSurat->id,
+            'siklus'             => $laporanSurat->siklus,
+            'aksi'               => LaporanSuratRiwayat::AKSI_KONFIRMASI,
+            'pengirim_satuan_id' => $satuan->id,
+            'user_id'            => $user->id,
+            'catatan'            => "Surat dikonfirmasi / ACC & Diterima oleh {$satuan->nama}.",
+        ]);
+
+        $laporanSurat->update([
+            'tujuan_satuan_id'   => $wadanSatuan->id,
+            'disposisi_terakhir' => $disposisi,
+            'tindakan_terakhir'  => $validated['tindakan'],
+            'status'             => LaporanSurat::STATUS_MENUNGGU,
+            'lampiran_path'      => $lampiranPath,
+            'lampiran_nama_asli' => $lampiranNamaAsli,
+            'dikonfirmasi_at'    => null,
+            'dikonfirmasi_oleh'  => null,
+        ]);
+
+        LaporanSuratRiwayat::create([
+            'laporan_surat_id'   => $laporanSurat->id,
+            'siklus'             => $laporanSurat->siklus,
+            'aksi'               => LaporanSuratRiwayat::AKSI_TERUSKAN,
+            'pengirim_satuan_id' => $satuan->id,
+            'penerima_satuan_id' => $wadanSatuan->id,
+            'user_id'            => $user->id,
+            'disposisi'          => $disposisi,
+            'tindakan'           => $validated['tindakan'],
+            'catatan'            => $validated['catatan'] ?? "Diteruskan ke {$wadanSatuan->nama} oleh {$satuan->nama}.",
+            'lampiran_path'      => $lampiranPath,
+            'lampiran_nama_asli' => $lampiranNamaAsli,
+        ]);
+
+        // Kabari Wadan (penerima baru) & satuan pengirim asli (suratnya sudah
+        // diterima Danpus dan sedang diteruskan).
+        foreach (User::where('satuan_id', $wadanSatuan->id)->get() as $p) {
+            $p->notify(new LaporanSuratBaruDiterima($laporanSurat));
+        }
+        foreach (User::where('satuan_id', $laporanSurat->satuan_id)->get() as $p) {
+            $p->notify(new LaporanSuratBalasanDikonfirmasi($laporanSurat, true));
+        }
+
+        ActivityLog::catat('laporan-surat.teruskan-danpus', "Meneruskan surat \"{$laporanSurat->perihalLog()}\" ke {$wadanSatuan->nama}.", $user, [
+            'laporan_surat_id' => $laporanSurat->id,
+            'pengirim_satuan'  => $laporanSurat->satuan->nama,
+            'prioritas'        => $laporanSurat->prioritas,
+            'disposisi'        => $disposisi,
+        ]);
+
+        return back()->with('status', 'Surat berhasil diteruskan ke '.$wadanSatuan->nama.'.');
+    }
+
+    /**
+     * Pindahkan berkas lampiran ke disk yang sesuai prioritas surat: disk privat
+     * untuk surat Rahasia, disk publik untuk selainnya. Path berkas tidak berubah,
+     * jadi semua rujukan di riwayat tetap valid. Berkas yang sudah di disk yang
+     * benar (atau tidak ditemukan) dilewati.
+     *
+     * @param  array<int, string|null>  $paths
+     */
+    private function selarasDiskLampiran(LaporanSurat $surat, array $paths): void
+    {
+        $diskTujuan = $surat->diskLampiranBaru();
+        $diskAsal   = $diskTujuan === 'public' ? LaporanSurat::DISK_RAHASIA : 'public';
+
+        foreach (array_unique(array_filter($paths)) as $path) {
+            if (Storage::disk($diskTujuan)->exists($path) || ! Storage::disk($diskAsal)->exists($path)) {
+                continue;
+            }
+
+            $stream = Storage::disk($diskAsal)->readStream($path);
+            if (! $stream) {
+                continue;
+            }
+
+            Storage::disk($diskTujuan)->writeStream($path, $stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            Storage::disk($diskAsal)->delete($path);
+        }
     }
 
     /**

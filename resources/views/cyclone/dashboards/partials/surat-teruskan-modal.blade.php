@@ -70,8 +70,24 @@
                 </select>
             </div>
 
+            {{-- Jenis Surat (hanya dipakai Danpus saat Teruskan Surat Keluar satuan lain ke Wadan) --}}
+            <div class="form-group" id="suratTeruskanPrioritasWrap" style="display:none">
+                <label class="form-label" for="suratTeruskanPrioritas">Jenis Surat <span style="color:var(--red)">*</span></label>
+                <select name="prioritas" id="suratTeruskanPrioritas" class="form-select" disabled>
+                    <option value="">— Pilih Jenis Surat —</option>
+                    @foreach(LaporanSurat::PRIORITAS_DANPUS as $opt)
+                        <option value="{{ $opt }}">{{ $opt }}</option>
+                    @endforeach
+                </select>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Rahasia: ringkasan surat tidak ditampilkan ke penerima, lampiran dipindah ke penyimpanan privat.</div>
+                <div id="suratTeruskanDeadlineWrap" style="display:none;margin-top:10px">
+                    <label class="form-label" for="suratTeruskanDeadline">Deadline Surat Kilat <span style="color:var(--red)">*</span></label>
+                    <input type="datetime-local" name="deadline_at" id="suratTeruskanDeadline" class="form-input" disabled>
+                </div>
+            </div>
+
             {{-- Disposisi --}}
-            <div class="form-group">
+            <div class="form-group" id="suratTeruskanDisposisiWrap">
                 <label class="form-label" for="suratTeruskanDisposisi">Disposisi <span style="color:var(--red)">*</span></label>
                 <select name="disposisi" id="suratTeruskanDisposisi" class="form-select" required>
                     <option value="">— Pilih Disposisi —</option>
@@ -188,8 +204,44 @@
             }
         }
 
+        // Disposisi: disembunyikan & dinonaktifkan kalau dikunci server (Danpus -> WADAN).
+        var disposisiWrap = document.getElementById('suratTeruskanDisposisiWrap');
+        var disposisiSel  = document.getElementById('suratTeruskanDisposisi');
+        disposisiWrap.style.display = opts.hideDisposisi ? 'none' : '';
+        disposisiSel.disabled       = !!opts.hideDisposisi;
+
+        // Jenis Surat (+ Deadline bila Kilat): hanya untuk Teruskan Danpus.
+        var prioWrap     = document.getElementById('suratTeruskanPrioritasWrap');
+        var prioSel      = document.getElementById('suratTeruskanPrioritas');
+        var deadlineWrap = document.getElementById('suratTeruskanDeadlineWrap');
+        var deadlineInp  = document.getElementById('suratTeruskanDeadline');
+        prioWrap.style.display     = opts.showPrioritas ? '' : 'none';
+        prioSel.disabled           = !opts.showPrioritas;
+        deadlineWrap.style.display = 'none';
+        deadlineInp.disabled       = true;
+
         modal.classList.add('open');
     };
+
+    // Deadline hanya muncul & dikirim untuk jenis surat Kilat.
+    document.getElementById('suratTeruskanPrioritas').addEventListener('change', function(){
+        var kilat = this.value === 'Kilat';
+        document.getElementById('suratTeruskanDeadlineWrap').style.display = kilat ? '' : 'none';
+        document.getElementById('suratTeruskanDeadline').disabled = !kilat;
+        if (!kilat) document.getElementById('suratTeruskanDeadline').value = '';
+    });
+
+    // Validasi sisi klien untuk field khusus Teruskan Danpus (server tetap memvalidasi ulang).
+    function prioritasValid(){
+        var sel = document.getElementById('suratTeruskanPrioritas');
+        if (sel.disabled) return true;
+        if (!sel.value) { sel.focus(); return false; }
+        if (sel.value === 'Kilat' && !document.getElementById('suratTeruskanDeadline').value) {
+            document.getElementById('suratTeruskanDeadline').focus();
+            return false;
+        }
+        return true;
+    }
 
     function tindakanValid(){
         var grid = document.getElementById('suratTeruskanTindakanGrid');
@@ -212,10 +264,11 @@
     });
 
     document.getElementById('suratTeruskanForm').addEventListener('submit', function(e){
-        if (!tindakanValid()) e.preventDefault();
+        if (!prioritasValid() || !tindakanValid()) e.preventDefault();
     });
 
     document.getElementById('suratTeruskanSubmit').addEventListener('click', function(){
+        if (!prioritasValid()) return;
         if (!tindakanValid()) return;
         document.getElementById('suratTeruskanForm').submit();
     });
