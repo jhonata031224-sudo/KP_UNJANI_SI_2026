@@ -1,6 +1,6 @@
 {{--
     profile-pengingat-view.blade.php
-    Menu "Pengingat" di modal profil: pengguna mengatur sendiri seberapa sering
+    Menu "Pengingat Surat" di modal profil: pengguna mengatur sendiri seberapa sering
     pengingat surat yang belum dibalas muncul lagi selama dashboard terbuka.
     Disimpan di users.pengingat_surat_menit (0 = tidak diulang) lewat
     route('profil-pengingat.update'); penjadwalnya ada di
@@ -13,15 +13,8 @@
 @php
     $pengMenitSekarang = (int) ($user->pengingat_surat_menit ?? 10);
     $pengMaks = \App\Http\Controllers\PengingatSuratController::MAKS_MENIT;
-    $pengLabel = fn (int $m) => $m <= 0 ? 'Tidak diulang' : 'Setiap '.($m >= 60 && $m % 60 === 0 ? ($m / 60).' jam' : $m.' menit');
 @endphp
 <style>
-#profilePengingatView .peng-status{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--panel-alt);border:1px solid var(--border-soft);border-radius:14px;margin-bottom:16px}
-#profilePengingatView .peng-status-icon{flex-shrink:0;width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--gold-dim);color:var(--gold-bright)}
-#profilePengingatView .peng-status-icon svg{width:19px;height:19px}
-#profilePengingatView .peng-status-body{flex:1;min-width:0}
-#profilePengingatView .peng-status-label{font-size:11.5px;color:var(--text-muted)}
-#profilePengingatView .peng-status-value{font-size:15px;font-weight:700;color:var(--text);margin-top:1px}
 #profilePengingatView .peng-section-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);margin:0 0 10px}
 #profilePengingatView .peng-custom{padding:16px;background:var(--panel-alt);border:1.5px solid var(--border-soft);border-radius:14px;transition:opacity .15s ease}
 #profilePengingatView .peng-custom.is-off{opacity:.45}
@@ -57,16 +50,6 @@
 <div class="profile-dropdown-view" id="profilePengingatView" style="display:none;">
     <div class="profile-modal-title">Pengingat Surat</div>
     <p class="help-intro">Atur seberapa sering pengingat muncul lagi untuk surat yang sudah kamu konfirmasi tetapi belum dibalas.</p>
-
-    <div class="peng-status">
-        <div class="peng-status-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg>
-        </div>
-        <div class="peng-status-body">
-            <div class="peng-status-label">Pengaturan saat ini</div>
-            <div class="peng-status-value" id="pengStatusValue">{{ $pengLabel($pengMenitSekarang) }}</div>
-        </div>
-    </div>
 
     <form id="formPengingat" onsubmit="return false;">
         <div class="peng-section-label">Ulangi pengingat setiap</div>
@@ -117,7 +100,6 @@
     var custom = document.getElementById('pengCustom');
     var hint = document.getElementById('pengHint');
     var btn = document.getElementById('pengSimpanBtn');
-    var statusEl = document.getElementById('pengStatusValue');
     var unitBtns = view.querySelectorAll('.peng-unit button');
     var unit = 'menit';
 
@@ -211,7 +193,6 @@
                 return;
             }
             tersimpan = res.d.interval;
-            statusEl.textContent = label(tersimpan);
             if (window.cycloneSetPengingatInterval) window.cycloneSetPengingatInterval(tersimpan);
             toast('success', res.d.message || 'Pengaturan pengingat disimpan.');
         })
