@@ -41,3 +41,4 @@ storage/framework/cache/data/*
 !storage/framework/cache/data/.gitkeep
 storage/framework/testing/*
 !storage/framework/testing/.gitkeep
+*.sql
