@@ -7805,7 +7805,7 @@
       <section class="tab-panel" data-tab-panel="sesi-aktif">
 
         <div class="panel">
-          <div class="panel-head"><div><h2>Pengguna Aktif</h2><p>Pantau perangkat/browser yang sedang login, dan paksa logout kalau perlu.</p></div></div>
+          <div class="panel-head"><div><h2>Pengguna Aktif</h2><p>Pantau perangkat/browser yang sedang login, dan paksa logout kalau perlu. Titik Lokasi diperkirakan dari alamat IP, jadi bisa meleset dari posisi sebenarnya.</p></div></div>
           <div class="tbl-wrap">
             <table class="dtbl" id="tblSesiAktif">
               <thead><tr><th>Pengguna</th><th>IP Address</th><th>Perangkat / Browser</th><th>Titik Lokasi</th><th>Terakhir Aktif</th><th style="text-align:center;">Aksi</th></tr></thead>

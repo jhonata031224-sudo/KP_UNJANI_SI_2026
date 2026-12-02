@@ -27,18 +27,6 @@ class AuthenticatedSessionController extends Controller
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
             'captcha' => ['required', 'string'],
-            // Akses lokasi (GPS) sekarang WAJIB untuk semua pengguna saat
-            // login -- kalau browser menolak/tidak mengirim koordinat,
-            // permintaan ini gagal validasi dan login ditolak sebelum
-            // kredensial sempat dicek. Lihat ambilGpsSekali() di
-            // welcome.blade.php untuk sisi klien yang mengumpulkan nilai ini.
-            'gps_lat' => ['required', 'numeric', 'between:-90,90'],
-            'gps_lon' => ['required', 'numeric', 'between:-180,180'],
-        ], [
-            'gps_lat.required' => 'Anda harus mengizinkan akses lokasi untuk masuk ke sistem.',
-            'gps_lon.required' => 'Anda harus mengizinkan akses lokasi untuk masuk ke sistem.',
-            'gps_lat.numeric' => 'Data lokasi tidak valid. Coba muat ulang halaman dan izinkan akses lokasi.',
-            'gps_lon.numeric' => 'Data lokasi tidak valid. Coba muat ulang halaman dan izinkan akses lokasi.',
         ]);
 
         // Batasi percobaan login (5x per menit per username+IP) supaya password
@@ -112,17 +100,12 @@ class AuthenticatedSessionController extends Controller
             ->where('id', $request->session()->getId())
             ->update(['login_at' => now()]);
 
-        // Titik lokasi sesi: GPS perangkat sekarang WAJIB (divalidasi di atas
-        // sebelum baris ini tercapai), jadi selalu tersedia dan presisinya
-        // jauh lebih baik daripada geo-IP. Fallback geo-IP lama
-        // (simpanGeoSesi()) sengaja dipertahankan di bawah sebagai
-        // referensi/jaring pengaman kalau suatu saat wajib-GPS dilonggarkan
-        // lagi, tapi tidak lagi dipanggil di jalur normal ini.
-        $this->simpanGeoSesiDariGps(
-            $request->session()->getId(),
-            (float) $credentials['gps_lat'],
-            (float) $credentials['gps_lon']
-        );
+        // Titik lokasi sesi: login TIDAK lagi meminta izin lokasi (GPS) dari
+        // perangkat. Lokasi sesi diperkirakan dari alamat IP (geo-IP) dan
+        // dipakai untuk kolom Titik Lokasi di Admin > Pengguna Aktif serta
+        // deteksi anomali sesi. Kegagalan lookup tidak pernah menggagalkan
+        // login (lihat simpanGeoSesi()).
+        $this->simpanGeoSesi($request->session()->getId(), (string) $request->ip());
 
         ActivityLog::catat('login', 'Berhasil login ke '.Pengaturan::current()->namaSistem().'.', $request->user());
 
@@ -139,10 +122,8 @@ class AuthenticatedSessionController extends Controller
      * IP loopback / private (127.x, 10.x, 192.168.x, ::1) dilewati
      * langsung tanpa hit API karena pasti tidak ada data kotanya.
      *
-     * CATATAN: sejak izin lokasi (GPS) diwajibkan saat login, method ini
-     * tidak lagi dipanggil di jalur normal (lihat store() di atas) karena
-     * request tanpa GPS valid sudah ditolak lebih dulu oleh validasi.
-     * Dibiarkan di sini sebagai referensi/jaring pengaman.
+     * Dipanggil di jalur login normal. Akses lokasi (GPS) perangkat tidak
+     * lagi diminta, jadi lokasi sesi hanya berupa perkiraan dari IP.
      */
     private function simpanGeoSesi(string $sesiId, string $ip): void
     {
@@ -167,7 +148,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         try {
-            $resp = Http::timeout(4)->get("http://ip-api.com/json/{$ip}", [
+            $resp = Http::timeout(3)->get("http://ip-api.com/json/{$ip}", [
                 'fields' => 'status,city,regionName,country,isp,lat,lon',
                 'lang'   => 'id',
             ]);
@@ -192,59 +173,6 @@ class AuthenticatedSessionController extends Controller
         } catch (\Throwable) {
             // Timeout atau tidak bisa keluar ke internet — biarkan saja,
             // kolom geo tetap NULL dan UI menampilkan "–".
-        }
-    }
-
-    /**
-     * Simpan titik lokasi sesi langsung dari koordinat GPS perangkat
-     * (dikirim browser lewat hidden input gps_lat/gps_lon).
-     *
-     * Koordinat GPS jauh lebih presisi daripada geo-IP, jadi disimpan
-     * apa adanya sebagai geo_lat/geo_lon dengan geo_sumber = 'gps' --
-     * ini yang dipakai duluan sebelum reverse-geocode nama kota di bawah
-     * sempat selesai/gagal, supaya pin Google Maps tetap presisi walau
-     * nama kota tidak ketemu.
-     *
-     * Nama kota/wilayah/negara diisi lewat reverse-geocode Nominatim
-     * (OpenStreetMap) -- gratis, tanpa API key, cuma perlu header
-     * User-Agent. Kalau reverse-geocode gagal (timeout/rate-limit),
-     * kolom kota dibiarkan kosong tapi geo_sumber tetap 'gps' dan
-     * koordinat presisinya tetap tersimpan.
-     */
-    private function simpanGeoSesiDariGps(string $sesiId, float $lat, float $lon): void
-    {
-        DB::table('sessions')
-            ->where('id', $sesiId)
-            ->update([
-                'geo_lat'    => $lat,
-                'geo_lon'    => $lon,
-                'geo_sumber' => 'gps',
-            ]);
-
-        try {
-            $resp = Http::timeout(4)
-                ->withHeaders(['User-Agent' => 'Cyclone-Pussiberad/1.0 (reverse-geocode login)'])
-                ->get('https://nominatim.openstreetmap.org/reverse', [
-                    'format'          => 'jsonv2',
-                    'lat'             => $lat,
-                    'lon'             => $lon,
-                    'accept-language' => 'id',
-                ]);
-
-            if ($resp->successful()) {
-                $alamat = $resp->json('address') ?? [];
-
-                DB::table('sessions')
-                    ->where('id', $sesiId)
-                    ->update([
-                        'geo_kota'   => $alamat['city'] ?? $alamat['town'] ?? $alamat['regency'] ?? $alamat['village'] ?? null,
-                        'geo_region' => $alamat['state'] ?? null,
-                        'geo_negara' => $alamat['country'] ?? null,
-                    ]);
-            }
-        } catch (\Throwable) {
-            // Reverse-geocode gagal — nama kota kosong, tapi geo_lat/geo_lon
-            // dari GPS tetap presisi untuk pin Google Maps.
         }
     }
 

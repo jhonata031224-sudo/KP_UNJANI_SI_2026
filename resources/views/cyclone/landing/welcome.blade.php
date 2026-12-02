@@ -1414,12 +1414,6 @@
           </button>
           <input class="login-input captcha-input" id="loginCaptcha" name="captcha" type="text" autocomplete="off" placeholder="Masukan Captcha" required>
         </div>
-        {{-- Diisi via JS dari navigator.geolocation sebelum submit (lihat --}}
-        {{-- ambilGpsSekali()). Akses lokasi WAJIB -- kalau kosong (ditolak/ --}}
-        {{-- tidak didukung/timeout), submit dibatalkan di JS sebelum sempat --}}
-        {{-- ke server, dan server juga menolaknya kalau tetap terkirim kosong. --}}
-        <input type="hidden" id="gpsLat" name="gps_lat">
-        <input type="hidden" id="gpsLon" name="gps_lon">
         <button class="btn btn-primary login-submit" type="submit">{{ $lp['login']['submit_label'] }}</button>
       </form>
       <div class="login-foot">
@@ -1943,80 +1937,12 @@
     });
   })();
 
-  // ---------- ambil titik GPS sekali sebelum submit (maks 6 detik) ----------
-  // Dibungkus Promise manual (bukan cuma opsi `timeout` bawaan geolocation)
-  // karena sebagian browser lambat "menyerah" walau opsi timeout sudah diisi
-  // -- timer sendiri di sini menjamin proses tidak pernah tertahan lebih
-  // dari `maksMs`.
-  //
-  // Akses lokasi sekarang WAJIB untuk login, jadi hasil di sini menentukan
-  // apakah form boleh disubmit sama sekali (lihat pemanggilnya di bawah).
-  // Selalu resolve ke objek beranotasi status, tidak pernah melempar error:
-  //   { ok:true,  lat, lon }
-  //   { ok:false, alasan:'unsupported' }  -- browser tidak punya geolocation
-  //   { ok:false, alasan:'denied' }       -- user menolak izin
-  //   { ok:false, alasan:'timeout' }      -- tidak merespons dalam maksMs
-  //   { ok:false, alasan:'error' }        -- gagal lain (posisi tak tersedia, dst)
-  function ambilGpsSekali(maksMs){
-    return new Promise((resolve) => {
-      if(!('geolocation' in navigator)){ resolve({ ok:false, alasan:'unsupported' }); return; }
-      let selesai = false;
-      const timer = setTimeout(() => {
-        if(selesai) return;
-        selesai = true;
-        resolve({ ok:false, alasan:'timeout' });
-      }, maksMs);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          if(selesai) return;
-          selesai = true;
-          clearTimeout(timer);
-          resolve({ ok:true, lat: pos.coords.latitude, lon: pos.coords.longitude });
-        },
-        (err) => {
-          if(selesai) return;
-          selesai = true;
-          clearTimeout(timer);
-          // code 1 === PERMISSION_DENIED (spesifikasi Geolocation API)
-          resolve({ ok:false, alasan: err && err.code === 1 ? 'denied' : 'error' });
-        },
-        { enableHighAccuracy: true, timeout: maksMs, maximumAge: 0 }
-      );
-    });
-  }
-
   // ---------- submit login via AJAX (biar gagal login tidak refresh halaman) ----------
-  function pesanLokasiGagal(alasan){
-    switch(alasan){
-      case 'denied':
-        return 'Akses lokasi ditolak. Anda wajib mengizinkan lokasi untuk bisa login -- aktifkan izin lokasi untuk situs ini di pengaturan browser, lalu coba lagi.';
-      case 'unsupported':
-        return 'Browser ini tidak mendukung akses lokasi, sehingga tidak bisa login. Gunakan browser lain yang mendukung layanan lokasi.';
-      case 'timeout':
-        return 'Permintaan lokasi tidak merespons. Pastikan GPS/layanan lokasi perangkat aktif, lalu coba login lagi.';
-      default:
-        return 'Gagal mengambil lokasi perangkat. Pastikan layanan lokasi aktif, lalu coba login lagi.';
-    }
-  }
-
   loginForm.addEventListener('submit', async function(e){
     e.preventDefault();
     const submitBtn = loginForm.querySelector('.login-submit');
     submitBtn.disabled = true;
     try{
-      // Akses lokasi WAJIB -- kalau gagal (ditolak/timeout/tidak didukung),
-      // form TIDAK dikirim sama sekali ke server. Ini cuma lapis UX; server
-      // (AuthenticatedSessionController) tetap memvalidasi gps_lat/gps_lon
-      // secara independen sebagai penegakan sesungguhnya, jadi permintaan
-      // ini tidak bisa dilewati lewat DevTools atau klien lain.
-      const gps = await ambilGpsSekali(6000);
-      if(!gps.ok){
-        cycloneShowToast('error', pesanLokasiGagal(gps.alasan));
-        return; // `finally` di bawah tetap mengaktifkan kembali tombol submit
-      }
-      document.getElementById('gpsLat').value = gps.lat;
-      document.getElementById('gpsLon').value = gps.lon;
-
       const res = await fetch(loginForm.action, {
         method: 'POST',
         headers: { 'Accept': 'application/json' },

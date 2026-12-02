@@ -18,7 +18,7 @@
     // URL Google Maps — pakai koordinat kalau ada, fallback ke nama kota
     $mapsUrl = null;
     if ($geoLat !== null && $geoLon !== null) {
-        // Pin presisi berdasarkan koordinat GPS/IP
+        // Pin berdasarkan koordinat perkiraan dari IP
         $mapsUrl = "https://maps.google.com/?q={$geoLat},{$geoLon}";
     } elseif ($lokasiBaris1) {
         // Fallback: search nama kota di Maps
@@ -27,8 +27,7 @@
 
     $isLokal = ($geoKota === 'Jaringan Lokal');
     // Tetap dianggap "ada geo" walau nama kota belum sempat ke-reverse-
-    // geocode (mis. GPS masuk tapi Nominatim gagal/timeout) -- koordinat
-    // presisinya sendiri sudah cukup untuk pin Maps.
+    // geocode -- koordinat sendiri sudah cukup untuk pin Maps.
     $adaGeo  = $geoKota !== null || $geoRegion !== null || $geoNegara !== null || ($geoLat !== null && $geoLon !== null);
 @endphp
 <tr data-session-id="{{ $s->id }}">
@@ -100,7 +99,7 @@
                       title="Titik lokasi presisi dari GPS perangkat">GPS</span>
               @elseif($geoSumber === 'ip')
                 <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:700;letter-spacing:.03em;background:var(--gold-dim);color:var(--gold-bright);vertical-align:middle;"
-                      title="Perkiraan lokasi dari alamat IP (GPS tidak tersedia)">IP</span>
+                      title="Perkiraan lokasi dari alamat IP, bisa meleset puluhan hingga ratusan km">IP</span>
               @endif
             </span>
           @elseif($geoLat !== null && $geoLon !== null)
