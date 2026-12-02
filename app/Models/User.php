@@ -29,6 +29,7 @@ class User extends Authenticatable
         'jabatan',
         'foto_path',
         'notif_push_enabled',
+        'pengingat_surat_menit',
     ];
 
 

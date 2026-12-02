@@ -280,6 +280,14 @@ Route::delete('/profil/foto', [ProfilFotoController::class, 'destroy'])
     ->middleware('auth')
     ->name('profil-foto.destroy');
 
+// ===== Pengingat surat belum dibalas (daftar + pengaturan interval di profil) =====
+Route::get('/pengingat-surat', [\App\Http\Controllers\PengingatSuratController::class, 'index'])
+    ->middleware(['auth', 'modul:surat'])
+    ->name('pengingat-surat.index');
+Route::patch('/profil/pengingat', [\App\Http\Controllers\PengingatSuratController::class, 'update'])
+    ->middleware(['auth', 'modul:surat'])
+    ->name('profil-pengingat.update');
+
 // ===== Permintaan Ganti Password (Pimpinan/Satuan -> Admin) =====
 Route::post('/permintaan-reset-password', [PermintaanResetPasswordController::class, 'store'])
     ->middleware('auth')
