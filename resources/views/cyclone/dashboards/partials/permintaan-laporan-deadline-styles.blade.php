@@ -78,7 +78,7 @@
 .deadline-task-step.active::before{background:var(--gold-bright,#e0a83a);box-shadow:0 4px 12px -4px rgba(224,168,58,.6)}
 .deadline-task-step.active .deadline-task-num{background:#1a1206;color:var(--gold-bright,#e0a83a)}
 .deadline-task-step.done{color:#8a7245}
-.deadline-task-step.done::before{background:#efe6d2}
+.deadline-task-step.done::before{background:#efe6d2}:root:not([data-theme="light"]) .deadline-task-step.done::before{background:var(--gold-dim)}:root:not([data-theme="light"]) .deadline-task-step.done{color:var(--gold-bright)}
 .deadline-task-step.done .deadline-task-num{background:var(--green,#16834b);color:#fff}
 @media(max-width:640px){.deadline-task-step{margin-right:0;padding:7px 12px}.deadline-task-step::before{clip-path:none!important;border-radius:8px}}
 #kirimLaporanModal .report-modal-card{width:min(720px,100%);transition:width .2s ease,transform .2s ease}

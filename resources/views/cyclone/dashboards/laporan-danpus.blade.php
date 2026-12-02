@@ -237,7 +237,7 @@ body{background:var(--p-bg)!important;color:var(--p-text)}.content{background:va
 .request-task-step.active::before{background:var(--p-accent);box-shadow:0 4px 12px -4px rgba(201,122,0,.55)}
 .request-task-step.active .request-task-num{background:#fff;color:var(--p-accent)}
 .request-task-step.done{color:#8a7245}
-.request-task-step.done::before{background:#efe6d2}
+.request-task-step.done::before{background:#efe6d2}:root:not([data-theme="light"]) .request-task-step.done::before{background:var(--gold-dim)}:root:not([data-theme="light"]) .request-task-step.done{color:var(--gold-bright)}
 .request-task-step.done .request-task-num{background:var(--p-green);color:#fff}
 .request-task-step.clickable{cursor:pointer}
 .request-task-step.clickable:hover::before{filter:brightness(1.06)}
