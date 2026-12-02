@@ -6,7 +6,6 @@
     $geoKota   = $s->geo_kota   ?? null;
     $geoRegion = $s->geo_region ?? null;
     $geoNegara = $s->geo_negara ?? null;
-    $geoIsp    = $s->geo_isp    ?? null;
     $geoLat    = isset($s->geo_lat) ? (float) $s->geo_lat : null;
     $geoLon    = isset($s->geo_lon) ? (float) $s->geo_lon : null;
     $geoSumber = $s->geo_sumber ?? null; // 'gps' | 'ip' | 'lokal' | null
@@ -15,19 +14,8 @@
     $lokasiParts  = array_filter([$geoKota, ($geoRegion && $geoRegion !== $geoKota) ? $geoRegion : null]);
     $lokasiBaris1 = implode(', ', $lokasiParts);
 
-    // URL Google Maps — pakai koordinat kalau ada, fallback ke nama kota
-    $mapsUrl = null;
-    if ($geoLat !== null && $geoLon !== null) {
-        // Pin berdasarkan koordinat perkiraan dari IP
-        $mapsUrl = "https://maps.google.com/?q={$geoLat},{$geoLon}";
-    } elseif ($lokasiBaris1) {
-        // Fallback: search nama kota di Maps
-        $mapsUrl = 'https://maps.google.com/?q=' . urlencode($lokasiBaris1 . ($geoNegara ? ", {$geoNegara}" : ''));
-    }
-
     $isLokal = ($geoKota === 'Jaringan Lokal');
-    // Tetap dianggap "ada geo" walau nama kota belum sempat ke-reverse-
-    // geocode -- koordinat sendiri sudah cukup untuk pin Maps.
+    // Tetap dianggap "ada geo" walau nama kota belum sempat ke-reverse-geocode.
     $adaGeo  = $geoKota !== null || $geoRegion !== null || $geoNegara !== null || ($geoLat !== null && $geoLon !== null);
 @endphp
 <tr data-session-id="{{ $s->id }}">
@@ -74,12 +62,11 @@
         Jaringan Lokal
       </span>
     @elseif($adaGeo)
-      {{-- Ada data geo — tampilkan sebagai link ke Google Maps --}}
-      <a href="{{ $mapsUrl }}"
-         target="_blank"
-         rel="noopener noreferrer"
-         title="{{ $geoLat !== null ? "Buka pin koordinat ({$geoLat}, {$geoLon}) di Google Maps" : 'Buka lokasi di Google Maps' }}"
-         class="geo-maps-link"
+      {{-- Ada data geo -- hanya teks (TIDAK bisa diklik lagi). Lokasi dari IP cuma
+           perkiraan kasar, jadi link ke Google Maps & nama ISP dihilangkan. --}}
+      <div class="geo-lokasi"
+           title="Perkiraan lokasi dari alamat IP, bisa meleset puluhan hingga ratusan km"
+           style="display:flex;align-items:flex-start;gap:5px;cursor:default;"
       >
         {{-- Pin merah --}}
         <svg style="flex-shrink:0;margin-top:2px;color:var(--red);"
@@ -117,19 +104,8 @@
               {{ $geoNegara }}
             </span>
           @endif
-          @if($geoIsp)
-            <span style="display:block;font-size:11px;color:var(--text-dim);margin-top:2px;"
-                  title="ISP / Penyedia Jaringan">
-              {{ $geoIsp }}
-            </span>
-          @endif
-          {{-- Label "Buka Maps" muncul hanya waktu hover via CSS class --}}
-          <span class="geo-maps-hint"
-                style="display:block;font-size:11px;color:var(--gold-bright);margin-top:3px;opacity:0;transition:opacity .15s;">
-            🗺 Lihat di Google Maps ↗
-          </span>
         </span>
-      </a>
+      </div>
     @else
       <span style="color:var(--text-dim);font-size:13px;">–</span>
     @endif
