@@ -18,8 +18,10 @@ use Illuminate\Support\Str;
  */
 class PengingatSuratController extends Controller
 {
-    /** Pilihan interval (menit) yang boleh dipilih pengguna. 0 = tidak diulang. */
-    public const PILIHAN_MENIT = [0, 5, 10, 15, 30, 60, 120];
+    /** Batas interval (menit) yang boleh diisi pengguna. 0 = tidak diulang. */
+    public const MIN_MENIT = 1;
+
+    public const MAKS_MENIT = 1440; // 24 jam
 
     public const DEFAULT_MENIT = 10;
 
@@ -68,10 +70,12 @@ class PengingatSuratController extends Controller
         );
 
         $data = $request->validate([
-            'pengingat_surat_menit' => ['required', 'integer', 'in:'.implode(',', self::PILIHAN_MENIT)],
+            // 0 = dimatikan; selain itu bebas antara MIN_MENIT dan MAKS_MENIT.
+            'pengingat_surat_menit' => ['required', 'integer', 'between:0,'.self::MAKS_MENIT],
         ], [
-            'pengingat_surat_menit.required' => 'Pilih interval pengingat terlebih dahulu.',
-            'pengingat_surat_menit.in' => 'Pilihan interval pengingat tidak valid.',
+            'pengingat_surat_menit.required' => 'Isi interval pengingat terlebih dahulu.',
+            'pengingat_surat_menit.integer' => 'Interval pengingat harus berupa angka bulat.',
+            'pengingat_surat_menit.between' => 'Interval pengingat harus antara 1 menit sampai 24 jam.',
         ]);
 
         $user->forceFill(['pengingat_surat_menit' => (int) $data['pengingat_surat_menit']])->save();

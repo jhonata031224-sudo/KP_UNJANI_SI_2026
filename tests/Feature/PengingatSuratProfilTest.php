@@ -57,11 +57,25 @@ class PengingatSuratProfilTest extends TestCase
         $this->assertSame(0, (int) $user->fresh()->pengingat_surat_menit);
     }
 
-    public function test_interval_di_luar_pilihan_ditolak(): void
+    public function test_interval_bebas_dalam_rentang_diterima(): void
     {
         $user = $this->buatUser('SATLAKDUKTEK', 'Satlak Dukteksi');
 
-        foreach ([1, 7, 999, -5, 'abc'] as $nilai) {
+        foreach ([1, 7, 45, 90, 1440] as $nilai) {
+            $this->actingAs($user)
+                ->patchJson(route('profil-pengingat.update'), ['pengingat_surat_menit' => $nilai])
+                ->assertOk()
+                ->assertJson(['interval' => $nilai]);
+
+            $this->assertSame($nilai, (int) $user->fresh()->pengingat_surat_menit);
+        }
+    }
+
+    public function test_interval_di_luar_rentang_ditolak(): void
+    {
+        $user = $this->buatUser('SATLAKDUKTEK', 'Satlak Dukteksi');
+
+        foreach ([1441, 99999, -5, 'abc', 2.5] as $nilai) {
             $this->actingAs($user)
                 ->patchJson(route('profil-pengingat.update'), ['pengingat_surat_menit' => $nilai])
                 ->assertStatus(422);
