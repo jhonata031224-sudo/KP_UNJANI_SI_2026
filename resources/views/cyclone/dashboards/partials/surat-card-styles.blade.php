@@ -394,7 +394,24 @@ html[data-theme="light"] .surat-tindakan-check{color:#a85a00}
     var panel=section.querySelector('.panel');
     if(!grid||!panel)return;
     var initialCards=grid.querySelectorAll(':scope > .surat-file-card');
-    if(!initialCards.length)return;
+    if(!initialCards.length){
+      // Grid masih kosong saat halaman dimuat (mis. Arsip Surat Wadan: surat
+      // yang masih di tangan Wadan sengaja belum masuk arsip). Dulu langsung
+      // return, jadi bar cari+filter TIDAK PERNAH dibuat walau kartunya
+      // muncul belakangan lewat polling realtime. Sekarang ditunggu: begitu
+      // kartu pertama muncul, init dijalankan ulang.
+      if(!grid.dataset.searchWatch){
+        grid.dataset.searchWatch='1';
+        var tunggu=new MutationObserver(function(){
+          if(!grid.querySelector(':scope > .surat-file-card'))return;
+          tunggu.disconnect();
+          delete grid.dataset.searchWatch;
+          initSuratCardSearch(sectionId,gridId,searchPlaceholder,extraFilters);
+        });
+        tunggu.observe(grid,{childList:true});
+      }
+      return;
+    }
     section.dataset.searchReady='1';
 
     var bar=document.createElement('div');
@@ -482,6 +499,41 @@ html[data-theme="light"] .surat-tindakan-check{color:#a85a00}
       return Math.floor(d.getTime()/1000);
     }
 
+    // Opsi dropdown Satuan & Jenis Surat dibangun ulang dari kartu yang ada
+    // sekarang (bukan cuma saat init), supaya kartu baru dari polling realtime
+    // dengan satuan/jenis yang belum pernah ada tetap bisa difilter. Pilihan
+    // yang sedang aktif dipertahankan; kalau opsinya hilang balik ke "Semua".
+    var sigOpsi='';
+    function segarkanOpsi(items){
+      if(!extraFilters)return;
+      var jenisMap={},satuanMap2={};
+      items.forEach(function(c){
+        var p=c.dataset.jenisFilter;
+        if(p)jenisMap[p]=true;
+        var sk=c.dataset.satuanKode;
+        if(sk)satuanMap2[sk]=c.dataset.satuanNama||sk;
+      });
+      var jenisKeys=Object.keys(jenisMap).sort();
+      var satuanKeys=Object.keys(satuanMap2).sort(function(a,b){return satuanMap2[a].localeCompare(satuanMap2[b]);});
+      var sig=jenisKeys.join('|')+'#'+satuanKeys.map(function(k){return k+':'+satuanMap2[k];}).join('|');
+      if(sig===sigOpsi)return;
+      sigOpsi=sig;
+      function isi(sel,semua,keys,labelOf){
+        if(!sel)return;
+        var cur=sel.value;
+        sel.innerHTML='';
+        var o=document.createElement('option');
+        o.value='all';o.textContent=semua;sel.appendChild(o);
+        keys.forEach(function(k){
+          var op=document.createElement('option');
+          op.value=k;op.textContent=labelOf(k);sel.appendChild(op);
+        });
+        sel.value=keys.indexOf(cur)!==-1?cur:'all';
+      }
+      isi(jenisSelect,'Semua Jenis Surat',jenisKeys,function(k){return k;});
+      isi(satuanSelect,'Semua Satuan',satuanKeys,function(k){return satuanMap2[k];});
+    }
+
     function apply(){
       applying=true;
       var items=Array.prototype.slice.call(grid.querySelectorAll(':scope > .surat-file-card'));
@@ -509,6 +561,7 @@ html[data-theme="light"] .surat-tindakan-check{color:#a85a00}
         items.forEach(function(item){ grid.insertBefore(item,srvEmpty||null); });
       }
 
+      segarkanOpsi(items);
       var q=(input.value||'').trim().toLowerCase();
       var jenisVal=jenisSelect?jenisSelect.value:'all';
       var satuanVal=satuanSelect?satuanSelect.value:'all';
