@@ -1317,7 +1317,7 @@
 <script>
   (function(){
     var saved = localStorage.getItem('cyclone-theme');
-    if(saved === 'light'){ document.documentElement.setAttribute('data-theme','light'); }
+    if(saved !== 'dark'){ document.documentElement.setAttribute('data-theme','light'); }
   })();
 </script>
 

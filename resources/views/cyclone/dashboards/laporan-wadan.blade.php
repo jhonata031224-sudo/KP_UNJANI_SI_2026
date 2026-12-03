@@ -657,8 +657,8 @@ body{background:var(--p-bg)!important;color:var(--p-text)}.content{background:va
       else document.documentElement.removeAttribute('data-theme');
       themeBtn.setAttribute('aria-pressed',theme==='light'?'true':'false');
     }
-    let savedTheme='dark';
-    try{savedTheme=localStorage.getItem(THEME_KEY)||'dark';}catch(e){}
+    let savedTheme='light';
+    try{savedTheme=localStorage.getItem(THEME_KEY)||'light';}catch(e){}
     applyTheme(savedTheme);
     themeBtn.addEventListener('click',()=>{
       const current=document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';

@@ -1550,8 +1550,8 @@
           else document.documentElement.removeAttribute('data-theme');
           themeBtn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
         }
-        var savedTheme = 'dark';
-        try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
+        var savedTheme = 'light';
+        try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
         applyTheme(savedTheme);
         themeBtn.addEventListener('click', function () {
           var current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';

@@ -2,7 +2,7 @@
   (function(){
     try {
       var t = localStorage.getItem('cyclone-theme');
-      if (t === 'light') { document.documentElement.setAttribute('data-theme', 'light'); }
+      if (t !== 'dark') { document.documentElement.setAttribute('data-theme', 'light'); }
     } catch (e) {}
     try {
       // Kalau sidebar terakhir kali diciutkan, tandai di <html> SEBELUM

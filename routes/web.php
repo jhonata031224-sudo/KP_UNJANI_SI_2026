@@ -76,8 +76,10 @@ Route::get('/manifest.webmanifest', function () {
         'start_url' => '/dashboard',
         'scope' => '/',
         'display' => 'standalone',
-        'background_color' => '#06090c',
-        'theme_color' => '#06090c',
+        // Default tema = terang, jadi layar pembuka (splash) & status bar putih,
+        // konsisten dengan tampilan awal aplikasi.
+        'background_color' => '#ffffff',
+        'theme_color' => '#ffffff',
         'orientation' => 'any',
         'icons' => [
             ['src' => '/images/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
