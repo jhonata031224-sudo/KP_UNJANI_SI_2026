@@ -393,6 +393,19 @@ function initDanpusArchiveMode(){
    });
  }
 
+ // "Ubah Deadline" di menu titik-3 kartu aktif (status Terlambat/Dibatalkan)
+ // -- numpang mekanisme yang sama persis dengan .dcard-riwayat-revisi-btn di
+ // atas, cuma beda target: window.bukaEditDeadlinePermintaan() yang juga
+ // dipakai tombol "Edit Deadline" lama di modal "Lihat Progres" (sekarang
+ // sudah dicabut dari sana, lihat laporan-danpus.blade.php/laporan-wadan.blade.php).
+ function bindEditDeadlineButtons(){
+   list.querySelectorAll('.dcard-edit-deadline-btn').forEach(function(btn){
+     if(btn.dataset.editDeadlineBound==='1')return;
+     btn.dataset.editDeadlineBound='1';
+     btn.addEventListener('click',function(e){e.stopPropagation();closeAllMenus();window.bukaEditDeadlinePermintaan&&window.bukaEditDeadlinePermintaan(btn);});
+   });
+ }
+
  // Pencarian+filter status+sort kartu -- pengganti initReportFilter({
  // sectionId:'permintaan-laporan', tableSelector:'.request-table', ...})
  // di danpus-report-table-filter.blade.php yang otomatis berhenti kerja
@@ -503,7 +516,7 @@ function initDanpusArchiveMode(){
    apply();
  }
 
- function rebind(){bindMenus();bindArchiveButtons();bindPinButtons();}
+ function rebind(){bindMenus();bindArchiveButtons();bindPinButtons();bindEditDeadlineButtons();}
 
  // ── Realtime kartu (status / progres bar / "x/y tugas selesai" / tombol) ──
  // Kartu Pimpinan dulu cuma di-render server sekali. Di sini kita poll

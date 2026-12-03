@@ -1413,12 +1413,12 @@ body{background:var(--p-bg)!important;color:var(--p-text)}.content{background:va
         // Tolak/Terima) nggak relevan di sini; "Revisi" ada di menu titik-3
         // kartu Riwayat, sisanya di daftar Permintaan Laporan yang masih aktif.
       }else if(statusP==='Dibatalkan'||statusP==='Terlambat'){
-        actionBtn=document.createElement('button');actionBtn.type='button';actionBtn.className='btn btn-edit-permintaan pl-progres-action';actionBtn.textContent='Edit Deadline';
-        actionBtn.dataset.permintaanId=button.dataset.permintaanId||'';actionBtn.dataset.perihal=button.dataset.perihal||'';actionBtn.dataset.deadline=button.dataset.deadlineRaw||'';actionBtn.dataset.editable=button.dataset.editable||'0';actionBtn.dataset.alasan=button.dataset.alasan||'';
-        // JANGAN tutup modal "Lihat Progres" -- konfirmasi (Edit Deadline /
-        // Batalkan / Tolak / Terima) muncul DI ATAS-nya; kalau user batal,
-        // dia balik ke Lihat Progres, bukan ke daftar kartu.
-        actionBtn.addEventListener('click',function(){bukaEditDeadlinePermintaan(actionBtn);});
+        // "Edit Deadline" DIPINDAH ke menu titik-3 kartu (.dcard-edit-deadline-btn
+        // di permintaan-laporan-pimpinan-card.blade.php, dibind lewat
+        // bindEditDeadlineButtons() di danpus-permintaan-arsip-mode.blade.php)
+        // biar langsung kelihatan dari daftar kartu, bukan ketumpuk di dalam
+        // modal ini -- jadi Lihat Progres buat status ini sengaja kosong,
+        // cuma tombol "Tutup".
       }else if(statusP==='Sedang diproses'||statusP==='Terbaru'){
         // "Terbaru" (belum dikonfirmasi satuan) juga masih bisa dibatalkan
         // Pimpinan -- isDapatDibatalkan() di model ngizinin STATUS_BELUM.

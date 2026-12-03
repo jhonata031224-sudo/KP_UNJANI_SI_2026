@@ -1177,9 +1177,9 @@
             // Admin (Arsip Data) SELALU kirim riwayat="1" -- modal ini jadi
             // read-only total, cuma tombol "Tutup".
           }else if(statusP==='Dibatalkan'||statusP==='Terlambat'){
-            actionBtn=document.createElement('button');actionBtn.type='button';actionBtn.className='btn btn-edit-permintaan pl-progres-action';actionBtn.textContent='Edit Deadline';
-            actionBtn.dataset.permintaanId=button.dataset.permintaanId||'';actionBtn.dataset.perihal=button.dataset.perihal||'';actionBtn.dataset.deadline=button.dataset.deadlineRaw||'';actionBtn.dataset.editable=button.dataset.editable||'0';actionBtn.dataset.alasan=button.dataset.alasan||'';
-            actionBtn.addEventListener('click',function(){window.bukaEditDeadlinePermintaan&&window.bukaEditDeadlinePermintaan(actionBtn);});
+            // "Edit Deadline" dicabut dari sini juga (disalin apa adanya dari
+            // laporan-danpus.blade.php, lihat komentar di sana) -- di Admin
+            // cabang ini tetap gak pernah jalan (riwayat selalu "1" di atas).
           }else if(statusP==='Sedang diproses'||statusP==='Terbaru'){
             actionBtn=document.createElement('button');actionBtn.type='button';actionBtn.className='btn btn-batalkan-permintaan pl-progres-action';actionBtn.textContent='Batalkan';
             actionBtn.dataset.permintaanId=button.dataset.permintaanId||'';actionBtn.dataset.perihal=button.dataset.perihal||'';
