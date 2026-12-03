@@ -8,6 +8,7 @@
 @include('cyclone.dashboards.partials.permintaan-laporan-realtime')
 @include('cyclone.dashboards.partials.laporan-role-realtime-sync')
 @include('cyclone.dashboards.partials.kendala-terkirim-realtime')
+@include('cyclone.dashboards.partials.kendala-arsip-filter')
 @include('cyclone.dashboards.partials.surat-terkirim-realtime')
 @include('cyclone.dashboards.partials.styled-select')
 @include('cyclone.dashboards.partials.sidebar-header-surface')

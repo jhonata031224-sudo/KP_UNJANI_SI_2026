@@ -9,7 +9,7 @@
       ? 'Dikonfirmasi Danpus'.($k->confirmed_at ? ' · '.$k->confirmed_at->translatedFormat('d M Y H:i') : '')
       : 'Terkirim ke Danpus · menunggu konfirmasi';
 @endphp
-<div class="kcard" data-kendala-id="{{ $k->id }}" data-search="{{ strtolower($k->perihal.' '.($k->tujuanSatuan->nama ?? '')) }}" data-prioritas="{{ $k->prioritas }}">
+<div class="kcard" data-kendala-id="{{ $k->id }}" data-search="{{ mb_strtolower($k->perihal.' '.($k->kategori ?? '').' '.($k->tujuanSatuan->nama ?? '')) }}" data-prioritas="{{ $k->prioritas }}" data-kategori="{{ trim((string) ($k->kategori ?? '')) }}" data-created-at="{{ $k->created_at?->timestamp ?? 0 }}" data-ada-lampiran="{{ $k->semuaLampiran->isNotEmpty() ? '1' : '0' }}">
   <div class="kcard-header">
     <div class="kcard-meta">
       <span class="satuan-pill">{{ $k->tujuanSatuan->kode ?? $k->tujuanSatuan->nama ?? '-' }}</span>
