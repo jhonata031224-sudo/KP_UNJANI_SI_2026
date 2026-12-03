@@ -1,7 +1,7 @@
 <script>
   (function(){
     try {
-      var t = localStorage.getItem('cyclone-theme');
+      var t = localStorage.getItem('cyclone-theme-v2');
       if (t !== 'dark') { document.documentElement.setAttribute('data-theme', 'light'); }
     } catch (e) {}
     try {

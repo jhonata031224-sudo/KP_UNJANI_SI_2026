@@ -68,6 +68,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  /* Tema awal: TERANG (default). Dipasang paling awal di <head> supaya loader &
+     landing langsung terang sejak cat pertama. Kunci "-v2" sengaja baru: pilihan
+     lama (yang tersimpan sebagai 'dark' saat gelap masih default) diabaikan,
+     jadi semua perangkat mulai terang; setelah itu pilihan pengguna dihormati. */
+  try{ if(localStorage.getItem('cyclone-theme-v2') !== 'dark'){ document.documentElement.setAttribute('data-theme','light'); } }catch(e){ document.documentElement.setAttribute('data-theme','light'); }
+</script>
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $lp['meta']['title'] }}</title>
 <meta name="description" content="{{ $lp['meta']['description'] }}">
@@ -1316,7 +1323,7 @@
 </style>
 <script>
   (function(){
-    var saved = localStorage.getItem('cyclone-theme');
+    var saved = localStorage.getItem('cyclone-theme-v2');
     if(saved !== 'dark'){ document.documentElement.setAttribute('data-theme','light'); }
   })();
 </script>
@@ -1823,10 +1830,10 @@
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     if(isLight){
       document.documentElement.removeAttribute('data-theme');
-      localStorage.setItem('cyclone-theme', 'dark');
+      localStorage.setItem('cyclone-theme-v2', 'dark');
     } else {
       document.documentElement.setAttribute('data-theme', 'light');
-      localStorage.setItem('cyclone-theme', 'light');
+      localStorage.setItem('cyclone-theme-v2', 'light');
     }
   });
 

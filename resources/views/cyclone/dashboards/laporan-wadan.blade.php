@@ -651,7 +651,7 @@ body{background:var(--p-bg)!important;color:var(--p-text)}.content{background:va
   const themeBtn=document.getElementById('themeToggleBtn');
   if (themeBtn && !themeBtn.dataset.uiBound) {
     themeBtn.dataset.uiBound = '1';
-    const THEME_KEY='cyclone-theme';
+    const THEME_KEY='cyclone-theme-v2';
     function applyTheme(theme){
       if(theme==='light') document.documentElement.setAttribute('data-theme','light');
       else document.documentElement.removeAttribute('data-theme');
