@@ -181,6 +181,82 @@
     if (document.visibilityState === 'visible') clearBadge();
   });
 
+  // ------------------------------------------------------------------
+  // Ajakan AKTIFKAN NOTIFIKASI yang langsung terlihat (tidak tersembunyi di
+  // dalam menu lonceng). Chrome/Android sering menahan prompt izin otomatis,
+  // jadi pengguna baru (baru buka URL / baru pasang pintasan / baru login)
+  // sebelumnya tidak pernah diminta izin dan baru berfungsi setelah mengatur
+  // izin situs secara manual. Banner ini memberi tombol yang dipicu klik user,
+  // sehingga prompt izin pasti muncul. Hilang sendiri begitu izin diberikan;
+  // kalau ditutup, muncul lagi di sesi/kunjungan berikutnya sampai aktif.
+  // ------------------------------------------------------------------
+  function initNotifBanner() {
+    if (!document.body) return;
+    var state = Notification.permission;
+    if (state === 'granted') return;
+
+    var dismissKey = 'cyclone_notif_banner_dismissed:' + USER_ID + ':' + state;
+    try { if (sessionStorage.getItem(dismissKey) === '1') return; } catch (e) {}
+    if (document.getElementById('cycloneNotifBanner')) return;
+
+    var style = document.createElement('style');
+    style.textContent =
+      '#cycloneNotifBanner{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:950;margin:0 auto;max-width:520px;padding:14px 16px;border-radius:14px;background:var(--panel,#fff);color:var(--text,#22281f);border:1px solid var(--gold-solid,#d9920b);border-left-width:5px;box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:13.5px;line-height:1.45}' +
+      '#cycloneNotifBanner strong{display:block;font-size:14.5px;margin-bottom:4px}' +
+      '#cycloneNotifBanner .cnb-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}' +
+      '#cycloneNotifBanner button{flex:1 1 140px;min-height:44px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--border-strong,rgba(150,110,20,.4));background:transparent;color:inherit}' +
+      '#cycloneNotifBanner button.cnb-primary{border-color:transparent;background:linear-gradient(135deg,var(--gold-solid-bright,#FF9800),var(--gold-solid,#d9920b));color:var(--on-gold,#241a05)}';
+    document.head.appendChild(style);
+
+    var box = document.createElement('div');
+    box.id = 'cycloneNotifBanner';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Aktifkan notifikasi');
+
+    var title = document.createElement('strong');
+    var text = document.createElement('div');
+    var actions = document.createElement('div');
+    actions.className = 'cnb-actions';
+
+    function close(simpan) {
+      if (simpan) { try { sessionStorage.setItem(dismissKey, '1'); } catch (e) {} }
+      if (box.parentNode) box.parentNode.removeChild(box);
+    }
+    function tombol(label, primary, onClick) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      if (primary) b.className = 'cnb-primary';
+      b.addEventListener('click', onClick);
+      actions.appendChild(b);
+      return b;
+    }
+
+    if (state === 'denied') {
+      title.textContent = 'Notifikasi diblokir';
+      text.textContent = 'Supaya pemberitahuan tetap muncul saat aplikasi ditutup, izinkan notifikasi: buka menu \u22EE di Chrome \u2192 Setelan situs (atau Info situs) \u2192 Notifikasi \u2192 Izinkan, lalu muat ulang aplikasi.';
+      tombol('Mengerti', true, function () { close(true); });
+    } else {
+      title.textContent = 'Aktifkan notifikasi';
+      text.textContent = 'Agar pemberitahuan surat, laporan, dan permintaan tetap muncul di HP walau aplikasi sedang ditutup, izinkan notifikasi.';
+      tombol('Aktifkan Notifikasi', true, function () {
+        if (typeof window.cycloneRequestPushPermission !== 'function') return close(false);
+        window.cycloneRequestPushPermission().then(function (hasil) {
+          if (hasil === 'granted') return close(false);
+          // Ditolak/ditutup tanpa memilih: tutup banner; kunjungan berikutnya
+          // akan menampilkan petunjuk yang sesuai (default lagi / denied).
+          close(true);
+        }).catch(function () { close(true); });
+      });
+      tombol('Nanti', false, function () { close(true); });
+    }
+
+    box.appendChild(title);
+    box.appendChild(text);
+    box.appendChild(actions);
+    document.body.appendChild(box);
+  }
+
   function init() {
     if (Notification.permission === 'denied') return; // browser sendiri yang blokir prompt ulang, jangan paksa
 
@@ -233,5 +309,9 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+  // Beri jeda singkat supaya tidak menumpuk dengan layar loading / animasi pembuka.
+  function jadwalkanBanner() { setTimeout(initNotifBanner, 1500); }
+  if (document.readyState === 'complete') jadwalkanBanner();
+  else window.addEventListener('load', jadwalkanBanner);
 })();
 </script>
