@@ -23,6 +23,14 @@ class PushSubscriptionController extends Controller
             'keys.auth' => ['required', 'string'],
         ]);
 
+        // Satu endpoint = satu browser/perangkat fisik, bukan satu akun. Kalau
+        // perangkat ini sebelumnya terdaftar atas user LAIN (user itu tidak logout
+        // dengan benar), lepaskan dulu: perangkat ini sekarang dipakai user yang login,
+        // dan user lama tidak boleh terus menerima notifikasinya di sini.
+        PushSubscription::where('endpoint', $validated['endpoint'])
+            ->where('user_id', '!=', $request->user()->id)
+            ->delete();
+
         PushSubscription::updateOrCreate(
             [
                 'user_id' => $request->user()->id,

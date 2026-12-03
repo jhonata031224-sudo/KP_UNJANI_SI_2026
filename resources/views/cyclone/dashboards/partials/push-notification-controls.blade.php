@@ -5,6 +5,9 @@
   var VAPID_PUBLIC_KEY = @json(config('webpush.vapid.publicKey'));
   var SUBSCRIBE_URL = @json(route('push.subscribe'));
   var UNSUBSCRIBE_URL = @json(route('push.unsubscribe'));
+  // Id user yang sedang login -- dipakai supaya catatan "sudah dikonfirmasi ke server"
+  // di localStorage berlaku PER USER, bukan per browser/perangkat.
+  var USER_ID = @json(auth()->id());
 
   // Browser lama/tidak mendukung Web Push (atau bukan konteks aman/HTTPS) --
   // diam saja, jangan ganggu tampilan sama sekali.
@@ -114,7 +117,12 @@
   // push_subscriptions di server tidak stale/hilang karena push service
   // (FCM/Mozilla) mengganti endpoint setelah browser update atau device restart.
   var CONFIRM_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 jam
-  var LAST_CONFIRM_KEY = 'cyclone_push_confirmed_at';
+  // Kunci dibuat per user. Sebelumnya satu kunci untuk seluruh browser, jadi kalau
+  // user A baru saja dikonfirmasi lalu user B login di HP yang sama (subscription
+  // browser masih ada, mis. A tidak logout lewat tombol Keluar), B dianggap "sudah
+  // dikonfirmasi" selama 6 jam dan TIDAK PERNAH didaftarkan ke server -> B tidak
+  // menerima push, sementara A malah masih menerimanya di HP itu.
+  var LAST_CONFIRM_KEY = 'cyclone_push_confirmed_at:' + USER_ID;
 
   function shouldConfirmToServer() {
     try {
