@@ -488,6 +488,94 @@ class PermintaanLaporanController extends Controller
     }
 
     /**
+     * "Edit Tugas" dari menu titik-3 kartu Permintaan Laporan aktif (poin
+     * revisi UAT #3: ubah daftar task TANPA bikin permintaan laporan baru).
+     * Terima daftar task lengkap (task_id[] paralel dengan tasks[]/
+     * task_details[], sama persis pola store()) -- task yang id-nya cocok
+     * di-update, yang id-nya kosong/tidak cocok dibuat baru, yang ada di DB
+     * tapi tidak ikut terkirim dianggap mau dihapus.
+     *
+     * Task yang sudah ditandai selesai satuan ATAU sudah ada laporan masuk
+     * (PermintaanLaporanTask::isTerkunciUntukEditTugas()) dikunci: teksnya
+     * TIDAK ikut diubah apa pun yang dikirim (input di modal memang
+     * readonly, tapi divalidasi ulang di sini juga supaya aman dari request
+     * yang dipaksa lewat luar UI), dan tidak boleh hilang dari daftar.
+     */
+    public function updateTasks(Request $request, PermintaanLaporan $permintaanLaporan): RedirectResponse|JsonResponse
+    {
+        abort_unless($this->isPimpinan($request), 403);
+        $permintaanLaporan->loadMissing('tasks.laporans');
+        abort_unless($permintaanLaporan->isDapatEditTugas(), 422, 'Daftar task untuk permintaan ini tidak dapat diubah lagi.');
+
+        $validated = $request->validate([
+            'task_id' => ['required', 'array', 'min:1'],
+            'task_id.*' => ['nullable', 'integer'],
+            'tasks' => ['required', 'array', 'min:1'],
+            'tasks.*' => ['required', 'string', 'max:255'],
+            'task_details' => ['required', 'array', 'min:1'],
+            'task_details.*' => ['required', 'string', 'max:2000'],
+        ], [
+            'tasks.*.required' => 'Judul task wajib diisi.',
+            'task_details.*.required' => 'Detail task wajib diisi.',
+        ]);
+
+        abort_if(
+            count($validated['task_id']) !== count($validated['tasks']) || count($validated['tasks']) !== count($validated['task_details']),
+            422,
+            'Jumlah data task tidak konsisten.'
+        );
+
+        $existingTasks = $permintaanLaporan->tasks->keyBy('id');
+        $submittedIds = collect($validated['task_id'])
+            ->filter(fn ($id) => $id !== null && $id !== '')
+            ->map(fn ($id) => (int) $id);
+
+        $tidakBolehHilang = $existingTasks
+            ->reject(fn ($t) => $submittedIds->contains($t->id))
+            ->first(fn ($t) => $t->isTerkunciUntukEditTugas());
+        abort_if($tidakBolehHilang, 422, 'Task "'.($tidakBolehHilang->deskripsi ?? '').'" sudah dikerjakan satuan, tidak dapat dihapus.');
+
+        DB::transaction(function () use ($validated, $permintaanLaporan, $existingTasks, $submittedIds) {
+            foreach (array_values($validated['tasks']) as $i => $deskripsi) {
+                $taskId = $validated['task_id'][$i];
+                $task = ($taskId !== null && $taskId !== '') ? $existingTasks->get((int) $taskId) : null;
+                $detail = $validated['task_details'][$i] ?? null;
+
+                if ($task) {
+                    $task->update($task->isTerkunciUntukEditTugas()
+                        ? ['urutan' => $i]
+                        : ['deskripsi' => $deskripsi, 'detail' => $detail, 'urutan' => $i]);
+                    continue;
+                }
+
+                $permintaanLaporan->tasks()->create(['deskripsi' => $deskripsi, 'detail' => $detail, 'urutan' => $i]);
+            }
+
+            $existingTasks->whereNotIn('id', $submittedIds->all())->each(fn ($task) => $task->delete());
+
+            // Jumlah task berubah (nambah/hapus) -> rasio selesai/total ikut
+            // berubah, jadi progress bar kartu harus disegerin juga di sini,
+            // sama persis formula yang dipakai LaporanController tiap satuan
+            // kirim checkpoint (hitungProgresDariTask()). Status/laporan_id
+            // SENGAJA tidak ikut disentuh di sini walau hasilnya kebetulan
+            // 100% -- itu cuma boleh berubah lewat laporan yang benar-benar
+            // disubmit satuan, bukan dari Pimpinan ngedit daftar task.
+            $permintaanLaporan->load('tasks');
+            $permintaanLaporan->update(['progres' => $permintaanLaporan->hitungProgresDariTask()]);
+        });
+
+        ActivityLog::catat('permintaan-laporan.edit-tugas', "Mengubah daftar task permintaan laporan \"{$permintaanLaporan->perihal}\" untuk {$permintaanLaporan->tujuanSatuan->nama}.", $request->user(), [
+            'permintaan_laporan_id' => $permintaanLaporan->id,
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'Daftar task berhasil diperbarui.']);
+        }
+
+        return back()->with('status', 'Daftar task berhasil diperbarui.');
+    }
+
+    /**
      * "Revisi" dari kartu Riwayat Laporan Pimpinan (menu titik-3). Berlaku
      * untuk permintaan yang SUDAH di-arsip dengan status akhir Ditolak /
      * Terlambat / Dibatalkan (pokoknya selain Disetujui) -- Pimpinan kasih

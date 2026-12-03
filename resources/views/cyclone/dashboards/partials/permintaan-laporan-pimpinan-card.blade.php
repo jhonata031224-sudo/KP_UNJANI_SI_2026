@@ -46,6 +46,12 @@
     else { $statusPimpinan = 'Sedang diproses'; $statusPimpinanClass = 'wait'; }
     $bisaEditDeadline = $item->isDapatEditDeadline();
     $alasanTidakBisaEdit = $bisaEditDeadline ? '' : $item->alasanTidakBisaEditDeadline();
+    // "Edit Tugas" (poin revisi UAT #3) -- berlaku di status aktif yang
+    // sama dengan isDapatDibatalkan() (Belum/Sedang dikerjakan, termasuk
+    // yang sudah Terlambat atau sedang Revisi karena keduanya tetap status
+    // dasar itu). Dipakai buat nge-gate tombol menu DI BAWAH & dikirim lagi
+    // sebagai data-tasks (lihat $tasksJson) buat prefill modalnya.
+    $bisaEditTugas = $item->isDapatEditTugas();
     // Sama kayak eligibleStatus() di danpus-permintaan-arsip-mode.blade.php --
     // cuma 4 status akhir ini yang boleh dipindah ke Riwayat Laporan.
     $archiveEligible = in_array($statusPimpinan, ['Terlambat', 'Dibatalkan', 'Disetujui', 'Ditolak'], true);
@@ -73,8 +79,10 @@
     $tasksJson = $item->tasks->sortBy('urutan')->values()->map(function ($task) {
         $taskLaporan = $task->laporans->sortByDesc('id')->first();
         return [
+            'id' => $task->id,
             'deskripsi' => $task->deskripsi,
             'detail' => $task->detail,
+            'terkunci' => $task->isTerkunciUntukEditTugas(),
             'selesai' => (bool) $task->selesai,
             'selesai_at' => $task->selesai_at?->translatedFormat('d M Y H:i'),
             'laporan' => $taskLaporan ? [
@@ -125,6 +133,17 @@
             <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg>
         </button>
         <div class="dcard-menu">
+            {{-- "Edit Tugas" (poin UAT #3) ikut muncul di sini KHUSUS Terlambat
+                 -- satu-satunya status di grup archiveEligible yang basisnya
+                 masih Belum/Sedang dikerjakan (lihat $bisaEditTugas), jadi
+                 daftar tasknya memang masih boleh diubah. Dibatalkan/Disetujui/
+                 Ditolak TIDAK dapat tombol ini ($bisaEditTugas otomatis false). --}}
+            @if($bisaEditTugas)
+            <button type="button" class="dcard-menu-item dcard-edit-tugas-btn" data-permintaan-id="{{ $item->id }}" data-perihal="{{ e($item->perihal) }}" data-tasks="{{ $tasksJson }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                Edit Tugas
+            </button>
+            @endif
             {{-- "Ubah Deadline" cuma buat status Terlambat/Dibatalkan -- dulu
                  numpang tombol "Edit Deadline" di modal "Lihat Progres" (buried,
                  harus buka modal dulu), sekarang dipindah ke sini (menu titik-3
@@ -140,6 +159,22 @@
             <button type="button" class="dcard-menu-item dcard-archive-btn" data-permintaan-id="{{ $item->id }}" data-perihal="{{ e($item->perihal) }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg>
                 Arsipkan
+            </button>
+        </div>
+    </div>
+    @elseif(!$riwayatMode && $bisaEditTugas)
+    {{-- Status aktif yang BUKAN archiveEligible (Terbaru / Sedang diproses /
+         Revisi) -- sebelumnya kartu ini SAMA SEKALI tidak punya menu titik-3.
+         Sekarang dapat menu minimal isi "Edit Tugas" doang, biar Pimpinan bisa
+         benerin daftar task walau permintaannya masih jalan/belum macet. --}}
+    <div class="dcard-menu-wrap">
+        <button type="button" class="dcard-menu-btn dcard-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="Menu kartu">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg>
+        </button>
+        <div class="dcard-menu">
+            <button type="button" class="dcard-menu-item dcard-edit-tugas-btn" data-permintaan-id="{{ $item->id }}" data-perihal="{{ e($item->perihal) }}" data-tasks="{{ $tasksJson }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                Edit Tugas
             </button>
         </div>
     </div>

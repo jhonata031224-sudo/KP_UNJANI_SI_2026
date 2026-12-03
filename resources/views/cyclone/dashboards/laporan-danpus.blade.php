@@ -568,11 +568,48 @@ body{background:var(--p-bg)!important;color:var(--p-text)}.content{background:va
 #editDeadlinePermintaanModal .report-modal-card{transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.7,.2,1);will-change:transform}
 #editDeadlinePermintaanModal.open .report-modal-card{transform:translateY(0) scale(1)}
 @media(prefers-reduced-motion:reduce){#editDeadlinePermintaanModal .report-modal-card{transition:none}}
+/* #editTugasModal (poin revisi UAT #3, "Edit Tugas") -- mount entrance SAMA
+   PERSIS pola #editDeadlinePermintaanModal di atas. Card lebih lebar (640px)
+   karena isinya daftar task yang bisa panjang. */
+#editTugasModal{display:none;visibility:visible;transition:opacity .2s ease;z-index:100070}
+#editTugasModal.pl-mounted{display:flex}
+#editTugasModal .report-modal-card{width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.7,.2,1);will-change:transform}
+#editTugasModal.open .report-modal-card{transform:translateY(0) scale(1)}
+@media(prefers-reduced-motion:reduce){#editTugasModal .report-modal-card{transition:none}}
+/* Header (judul+X) & footer (Batal/Simpan) TETAP diam pas daftar task
+   dipanjangin lewat "+ Tambah Task" -- yang scroll cuma area tasknya
+   sendiri, sama kayak step "Daftar Task" di wizard "Buat Permintaan"
+   (pola flex-column .report-modal-card + 1 anak yang flex:1/overflow-y:auto,
+   sama persis .danpus-request-form-card/.danpus-request-form-body). */
+#editTugasModal .report-modal-head,#editTugasModal>.report-modal-card>p{flex-shrink:0}
+#editTugasModal form{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#editTugasFieldWrap{flex:1;min-height:0;display:flex;flex-direction:column}
+#editTugasScrollArea{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:2px;display:flex;flex-direction:column}
+#editTugasModal .danpus-request-form-actions{flex-shrink:0;margin-top:12px}
+/* Baris task yang terkunci (sudah dikerjakan satuan / sudah ada laporan
+   masuk) -- input/textarea dibuat readonly dari JS, CSS ini cuma kasih
+   sinyal visual (abu + cursor not-allowed) + sembunyikan tombol hapusnya. */
+.danpus-task-row[data-locked="1"] input,.danpus-task-row[data-locked="1"] textarea{background:var(--p-surface-2);color:var(--p-muted);cursor:not-allowed}
+.danpus-task-row[data-locked="1"] .danpus-task-remove{display:none}
+.danpus-task-row-note{font-size:10px;color:var(--p-muted);margin-top:-2px}
 </style>
 <div class="report-modal" id="editDeadlinePermintaanModal"><div class="report-modal-card" style="width:min(520px,100%);"><div class="report-modal-head"><h3 id="editDeadlineModalTitle">Edit Deadline Permintaan</h3></div><div id="editDeadlineEditableView"><p id="editDeadlineModalIntro" style="font-size:12.5px;color:var(--p-muted);margin:0 0 16px;line-height:1.65;">Tentukan deadline baru untuk <strong id="editDeadlinePerihal">permintaan ini</strong>.</p><form id="formEditDeadlinePermintaan" method="POST" action="" novalidate>@csrf @method('PATCH')<div class="danpus-request-field full"><div class="danpus-deadline-split"><div class="danpus-deadline-part"><span class="danpus-deadline-sublabel">Tanggal Baru</span><div class="danpus-picker" id="editDeadlineDatePicker"><input type="text" id="editDeadlineDateInput" class="danpus-picker-input" readonly autocomplete="off" placeholder="Pilih tanggal"><input type="text" id="editDeadlineDateProxy" required style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"><button type="button" class="danpus-picker-icon" aria-label="Pilih tanggal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg></button></div></div><div class="danpus-deadline-part"><span class="danpus-deadline-sublabel">Jam Baru</span><div class="danpus-picker" id="editDeadlineTimePicker"><input type="text" id="editDeadlineTimeInput" class="danpus-picker-input" readonly autocomplete="off" placeholder="Pilih jam"><input type="text" id="editDeadlineTimeProxy" required style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"><button type="button" class="danpus-picker-icon" aria-label="Pilih jam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg></button></div></div></div><input type="hidden" id="editDeadlineHidden" name="deadline_at"></div><div class="danpus-request-form-actions"><button type="button" class="btn" onclick="tutupEditDeadlinePermintaan()">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div></form></div><div id="editDeadlineBlockedView" style="display:none;"><p id="editDeadlineBlockedReason" style="font-size:12.5px;color:var(--p-muted);margin:0;line-height:1.65;"></p><div class="danpus-request-form-actions"><button type="button" class="btn" onclick="tutupEditDeadlinePermintaan()">Tutup</button></div></div></div></div>
 <div class="danpus-calendar" id="editDeadlineCalendar" data-min="{{ now()->format('Y-m-d') }}"><div class="danpus-calendar-head"><button type="button" class="danpus-calendar-nav" id="editDeadlineCalendarPrev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="danpus-calendar-title" id="editDeadlineCalendarTitle"></span><button type="button" class="danpus-calendar-nav" id="editDeadlineCalendarNext" aria-label="Bulan berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div><div class="danpus-calendar-weekdays"><span>M</span><span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span></div><div class="danpus-calendar-days" id="editDeadlineCalendarDays"></div><div class="danpus-picker-actions"><button type="button" class="danpus-picker-close" id="editDeadlineCalendarClose">Tutup</button><button type="button" class="danpus-picker-confirm" id="editDeadlineCalendarConfirm" disabled>Konfirmasi</button></div></div>
 <div class="danpus-clock-panel" id="editDeadlineClock"><div class="danpus-wheel-row"><div class="danpus-wheel-highlight"></div><div class="danpus-wheel" id="editDeadlineWheelHour"></div><span class="danpus-wheel-colon">:</span><div class="danpus-wheel" id="editDeadlineWheelMinute"></div></div><div class="danpus-picker-actions"><button type="button" class="danpus-picker-close" id="editDeadlineClockClose">Tutup</button><button type="button" class="danpus-picker-confirm" id="editDeadlineClockConfirm">Konfirmasi</button></div></div>
 <div class="confirm-overlay" id="editDeadlineKonfirmasiOverlay" style="z-index:100090"><div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="editDeadlineKonfirmasiTitle"><div class="confirm-icon" style="background:var(--gold-dim);color:var(--gold-bright)"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.9"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg></div><h3 id="editDeadlineKonfirmasiTitle">Simpan Deadline Baru?</h3><p>Satuan tujuan akan bisa langsung melanjutkan atau mengirim ulang laporannya setelah deadline ini disimpan.</p><div class="confirm-actions"><button type="button" class="btn" id="editDeadlineKonfirmasiBatal">Batal</button><button type="button" class="btn btn-primary" id="editDeadlineKonfirmasiYa">Ya, Simpan</button></div></div></div>
+{{-- "Edit Tugas" (poin revisi UAT #3) -- ubah daftar task (checklist) punya
+     permintaan yang masih aktif, TANPA bikin permintaan laporan baru. Markup
+     baris task reuse class yang sama persis dengan step 3 wizard "Buat
+     Permintaan" (.danpus-task-row/.danpus-task-detail/.danpus-task-remove),
+     dibungkus .danpus-request-field supaya kena styling input/textarea yang
+     sama juga. Task yang sudah dikerjakan/dilaporkan satuan di-render
+     readonly + catatan kecil (lihat renderEditTugasRows() di bawah). --}}
+<div class="report-modal" id="editTugasModal"><div class="report-modal-card"><div class="report-modal-head"><h3>Edit Tugas</h3><button type="button" class="report-modal-close" id="editTugasClose" aria-label="Tutup"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div><p style="font-size:12.5px;color:var(--p-muted);margin:0 0 16px;line-height:1.65;">Ubah daftar task untuk <strong id="editTugasPerihal">permintaan ini</strong>. Task yang sudah dikerjakan satuan tidak dapat diubah/dihapus lagi.</p><form id="formEditTugasPermintaan" method="POST" action="" novalidate>@csrf @method('PATCH')<div class="danpus-request-field full" id="editTugasFieldWrap"><label>Daftar Task untuk Satuan</label><div id="editTugasScrollArea"><div id="editTugasTaskList"></div><button type="button" id="addEditTugasTaskBtn" class="btn" style="align-self:flex-start;margin-top:8px">+ Tambah Task</button></div></div><div class="danpus-request-form-actions"><button type="button" class="btn" onclick="tutupEditTugasPermintaan()">Batal</button><button type="submit" class="btn btn-primary">Simpan Perubahan</button></div></form></div></div>
+{{-- Konfirmasi sebelum simpan "Edit Tugas" -- pola & warna sama kayak
+     #editDeadlineKonfirmasiOverlay. Beda satu hal: field wajib-diisi SUDAH
+     dicek manual (checkValidity() di submit listener) SEBELUM overlay ini
+     dibuka, jadi overlay ini cuma kebuka kalau datanya memang valid. --}}
+<div class="confirm-overlay" id="editTugasKonfirmasiOverlay" style="z-index:100090"><div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="editTugasKonfirmasiTitle"><div class="confirm-icon" style="background:var(--gold-dim);color:var(--gold-bright)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></div><h3 id="editTugasKonfirmasiTitle">Simpan Perubahan Task?</h3><p>Satuan tujuan akan langsung melihat daftar task yang sudah diperbarui ini.</p><div class="confirm-actions"><button type="button" class="btn" id="editTugasKonfirmasiBatal">Batal</button><button type="button" class="btn btn-primary" id="editTugasKonfirmasiYa">Ya, Simpan</button></div></div></div>
 <div class="shell"><aside class="sidebar" id="sidebar"><div class="side-brand"><img src="{{ asset('images/logo-pussiberad.jpg') }}" alt="Lambang Pussiberad"><div class="logo">{{ $pengaturan->hero_judul_awal }}<span>{{ $pengaturan->hero_judul_aksen }}</span></div><button type="button" class="side-collapse-btn" id="sideCollapseBtn" aria-label="Ciutkan sidebar" title="Ciutkan sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></button></div><nav class="side-nav"><a href="#dashboard" class="side-link active" title="Dashboard"><span class="side-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span><span class="side-text">Dashboard</span></a>@if($modulAktif['laporan'] ?? true)<div class="side-nav-group" id="reportGroup"><button type="button" class="side-nav-group-title" id="reportGroupBtn" title="Pelaporan"><span class="side-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg></span><span class="side-text">Pelaporan</span> <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><div class="side-subnav"><div><span class="side-subnav-label">Pelaporan</span><a href="#permintaan-laporan" class="side-sub-link"><span class="sub-dot"></span>Permintaan Laporan</a><a href="#riwayat" class="side-sub-link"><span class="sub-dot"></span>Arsip Laporan</a></div></div></div>@endif <div class="side-nav-group" id="suratGroup"><button type="button" class="side-nav-group-title" id="suratGroupBtn" title="Surat"><span class="side-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg></span><span class="side-text">Surat</span> <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><div class="side-subnav"><div><span class="side-subnav-label">Surat</span><a href="#kirim-surat" class="side-sub-link" title="Surat Keluar"><span class="sub-dot"></span>Surat Keluar</a><a href="#surat-masuk" class="side-sub-link" title="Surat Masuk"><span class="sub-dot"></span>Surat Masuk</a><a href="#arsip-surat" class="side-sub-link" title="Arsip Surat"><span class="sub-dot"></span>Arsip Surat</a></div></div></div>@if($modulAktif['kendala'] ?? true)<div class="side-nav-group" id="kendalaKasansiGroup"><button type="button" class="side-nav-group-title" id="kendalaKasansiGroupBtn" title="Kendala Kasansi"><span class="side-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span><span class="side-text">Kendala Kasansi</span> <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><div class="side-subnav"><div><span class="side-subnav-label">Kendala Kasansi</span><a href="#kendala-kasansi" class="side-sub-link" title="Kendala Kasansi"><span class="sub-dot"></span>Kendala Kasansi</a><a href="#arsip-kendala-kasansi" class="side-sub-link" title="Arsip Kendala Kasansi"><span class="sub-dot"></span>Arsip Kendala Kasansi</a></div></div></div>@endif @if($modulAktif['monitoring'] ?? true)<div class="side-nav-group" id="monitorGroup"><button type="button" class="side-nav-group-title" id="monitorGroupBtn" title="Riwayat Aktivitas"><span class="side-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="side-text">Riwayat Aktivitas</span> <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><div class="side-subnav"><div><span class="side-subnav-label">Riwayat Aktivitas</span><a href="#monitoring" class="side-sub-link"><span class="sub-dot"></span>Ringkasan Seluruh Satuan</a>@foreach($monitoringPimpinanSatlak as $m)<a href="#satlak-{{ $m['id'] }}" class="side-sub-link"><span class="sub-dot"></span>{{ $m['nama'] }}@php $akn = (int) ($aktivitasDanpus['ringkasan'][$m['id']]['perlu_tindak_lanjut'] ?? 0); @endphp @if($akn > 0)<span class="akt-side-badge" title="{{ $akn }} perlu tindak lanjut">{{ $akn }}</span>@endif</a>@endforeach</div></div></div>@endif <div class="side-nav-group" id="lainnyaGroup"><button type="button" class="side-nav-group-title" id="lainnyaGroupBtn" title="Lainnya"><span class="side-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span><span class="side-text">Lainnya</span> <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><div class="side-subnav"><div><span class="side-subnav-label">Lainnya</span><a href="#lainnya-struktur-org" class="side-sub-link" title="Struktur Organisasi"><span class="sub-dot"></span>Struktur Organisasi</a></div></div></div></nav><div class="side-foot"><form class="logout logout-form" method="POST" action="{{ route('logout') }}">@csrf<button type="submit" title="Keluar"><span class="side-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span><span class="side-text">Keluar</span></button></form></div></aside>
 <script>try{if(localStorage.getItem('cyclone-sidebar-collapsed')==='1'){document.getElementById('sidebar').classList.add('collapsed');document.querySelectorAll('.side-nav-group.open').forEach(function(g){g.classList.remove('open')});}}catch(e){}</script>
 <main class="main"><div class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="menu-btn" id="menuBtn" type="button">☰</button></div><div class="topbar-actions"><button type="button" class="btn-icon-toggle" id="themeToggleBtn" aria-pressed="false" aria-label="Ganti tema"><svg class="icon-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path></svg><svg class="icon-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.4M12 19.1v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"></path></svg></button><div class="profile-menu" id="profileMenu"><button type="button" class="profile-menu-btn" id="profileMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Menu profil"><span class="profile-initial" id="profileInitial" style="display:{{ $user->foto_path ? 'none' : '' }};">{{ strtoupper(mb_substr($user->name ?? 'U',0,1)) }}</span><img class="profile-photo" id="profilePhotoBtn" alt="Foto profil {{ $user->name }}" @if($user->foto_path) src="{{ asset('storage/'.$user->foto_path) }}" style="display:block;" @endif></button><div class="profile-dropdown" id="profileDropdown" role="menu" aria-label="Menu profil"><div class="profile-dropdown-head"><div class="profile-dropdown-avatar"><span class="profile-initial" id="profileInitialDropdown" style="display:{{ $user->foto_path ? 'none' : '' }};">{{ strtoupper(mb_substr($user->name ?? 'U',0,1)) }}</span><img class="profile-photo" id="profilePhotoDropdown" alt="Foto profil {{ $user->name }}" @if($user->foto_path) src="{{ asset('storage/'.$user->foto_path) }}" style="display:block;" @endif></div><div><div class="profile-dropdown-name">{{ $user->name }}</div><div class="profile-dropdown-role">{{ $user->jabatan ?? 'Pimpinan' }}</div></div></div><button type="button" class="profile-dropdown-item" id="openPengaturanBtn" role="menuitem">Pengaturan Akun</button><button type="button" class="profile-dropdown-item" id="openNotifBtn" role="menuitem">Tentang Notifikasi</button><button type="button" class="profile-dropdown-item" id="openBantuanBtn" role="menuitem">Bantuan &amp; Panduan</button><div class="profile-dropdown-divider"></div><form class="logout-form" method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="profile-dropdown-item danger" role="menuitem">Keluar</button></form></div></div></div></div>
@@ -1756,6 +1793,117 @@ body{background:var(--p-bg)!important;color:var(--p-text)}.content{background:va
   };
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('editDeadlinePermintaanModal')?.classList.contains('open'))tutupEditDeadlinePermintaan()});
 
+  // ── "Edit Tugas" (poin revisi UAT #3) ──────────────────────────────────
+  // Mount pakai pola sama persis #editDeadlinePermintaanModal di atas.
+  function mountEditTugasModal(){
+    const m=document.getElementById('editTugasModal');
+    if(!m)return;
+    m.classList.remove('open');
+    m.classList.add('pl-mounted');
+    void m.offsetWidth;
+    requestAnimationFrame(function(){m.classList.add('open');});
+  }
+  // Satu baris task -- reuse markup .danpus-task-row/.danpus-task-detail/
+  // .danpus-task-remove dari step 3 wizard "Buat Permintaan" (sama persis),
+  // + hidden task_id buat dicocokkan ulang ke task yang sudah ada di server
+  // (lihat PermintaanLaporanController::updateTasks). Task "terkunci" (sudah
+  // dikerjakan satuan / sudah ada laporan masuk) di-render readonly + catatan
+  // kecil -- backend tetap nge-abaikan isinya apa pun yang terkirim, ini
+  // cuma biar nggak kelihatan kayak bisa diubah.
+  function makeEditTugasRow(task){
+    task=task||{};
+    const row=document.createElement('div');
+    row.className='danpus-task-row';
+    const locked=!!task.terkunci;
+    row.dataset.locked=locked?'1':'0';
+    // Markup dibangun TANPA nilai deskripsi/detail ikut nempel di string
+    // innerHTML (keduanya teks bebas dari Pimpinan, bisa aja ngandung "<"/
+    // "&" dkk) -- nilainya di-set belakangan lewat properti .value (teks
+    // polos, bukan di-parse ulang jadi HTML) biar aman dari XSS.
+    row.innerHTML='<div class="danpus-task-row-inputs"><input type="hidden" name="task_id[]">'
+      +'<input type="text" name="tasks[]" required autocomplete="off" maxlength="255" placeholder="Judul task, cth: Kumpulkan data insiden minggu ini"'+(locked?' readonly':'')+'>'
+      +'<button type="button" class="danpus-task-remove" aria-label="Hapus task"'+(locked?' hidden':'')+'>&times;</button></div>'
+      +'<textarea name="task_details[]" class="danpus-task-detail" required autocomplete="off" maxlength="2000" placeholder="Detail task: jelaskan apa yang harus dikerjakan satuan untuk task ini..."'+(locked?' readonly':'')+'></textarea>'
+      +(locked?'<span class="danpus-task-row-note">Task ini sudah dikerjakan/dilaporkan satuan, tidak dapat diubah atau dihapus.</span>':'');
+    const idEl=row.querySelector('input[name="task_id[]"]');
+    if(idEl)idEl.value=(task.id!==undefined&&task.id!==null)?task.id:'';
+    const judulEl=row.querySelector('input[name="tasks[]"]');
+    if(judulEl)judulEl.value=task.deskripsi?String(task.deskripsi):'';
+    const detailEl=row.querySelector('textarea[name="task_details[]"]');
+    if(detailEl)detailEl.value=task.detail?String(task.detail):'';
+    row.querySelectorAll('input[required],textarea[required]').forEach(function(el){window.wireRequiredValidation&&window.wireRequiredValidation(el);});
+    return row;
+  }
+  function renderEditTugasRows(tasks){
+    const list=document.getElementById('editTugasTaskList');
+    if(!list)return;
+    list.innerHTML='';
+    (Array.isArray(tasks)&&tasks.length?tasks:[{}]).forEach(function(t){list.appendChild(makeEditTugasRow(t));});
+  }
+  document.getElementById('addEditTugasTaskBtn')?.addEventListener('click',function(){
+    document.getElementById('editTugasTaskList')?.appendChild(makeEditTugasRow());
+  });
+  document.getElementById('editTugasTaskList')?.addEventListener('click',function(e){
+    const btn=e.target.closest('.danpus-task-remove');
+    if(!btn)return;
+    const list=document.getElementById('editTugasTaskList');
+    const row=btn.closest('.danpus-task-row');
+    // Baris terkunci tombolnya sudah hidden (gak akan nyampe sini), tapi
+    // dicek ulang juga biar aman. Minimal 1 baris harus selalu tersisa --
+    // sama aturan dengan #danpusRequestTaskList di wizard "Buat Permintaan".
+    if(row?.dataset.locked==='1')return;
+    if(list && list.children.length>1)row?.remove();
+  });
+  window.bukaEditTugasPermintaan=function(button){
+    const id=button?.dataset?.permintaanId;if(!id)return;
+    let tasks=[];
+    try{tasks=JSON.parse(button.dataset.tasks||'[]');}catch(err){tasks=[];}
+    document.getElementById('formEditTugasPermintaan').action='{{ url('/permintaan-laporan') }}/'+id+'/tasks';
+    const perihalEl=document.getElementById('editTugasPerihal');
+    if(perihalEl)perihalEl.textContent=button.dataset.perihal?'"'+button.dataset.perihal+'"':'permintaan ini';
+    renderEditTugasRows(tasks);
+    mountEditTugasModal();
+  };
+  window.tutupEditTugasPermintaan=function(){
+    const m=document.getElementById('editTugasModal');
+    if(!m)return;
+    m.classList.remove('open');
+    setTimeout(function(){if(!m.classList.contains('open'))m.classList.remove('pl-mounted');},240);
+  };
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('editTugasModal')?.classList.contains('open'))tutupEditTugasPermintaan()});
+  document.getElementById('editTugasClose')?.addEventListener('click',()=>tutupEditTugasPermintaan());
+  document.getElementById('formEditTugasPermintaan')?.addEventListener('submit',function(e){
+    e.preventDefault();
+    // Form ini novalidate (sama kayak form lain di dashboard ini), jadi
+    // validasi "wajib diisi" (border merah + pesan Indonesia dari
+    // wireRequiredValidation) harus dipicu MANUAL lewat checkValidity() di
+    // sini -- sama persis pola requiredFieldsOfStep() di wizard "Buat
+    // Permintaan". Tanpa ini, task yang masih kosong lolos sampai ke server
+    // dan errornya nongol sebagai toast popup, bukan border merah di field
+    // yang kosong. Baris terkunci (readonly) otomatis lolos cek ini --
+    // readonly membarred field dari constraint validation.
+    let ok=true;
+    this.querySelectorAll('input[required],textarea[required]').forEach(function(el){
+      if(!el.checkValidity())ok=false;
+    });
+    if(!ok)return;
+    // Valid -> baru munculin dialog konfirmasi (pola sama kayak Edit
+    // Deadline). Submit AJAX yang asli ditahan sampai "Ya, Simpan" diklik.
+    document.getElementById('editTugasKonfirmasiOverlay')?.classList.add('open');
+  });
+  document.getElementById('editTugasKonfirmasiYa')?.addEventListener('click',function(){
+    document.getElementById('editTugasKonfirmasiOverlay')?.classList.remove('open');
+    const form=document.getElementById('formEditTugasPermintaan');
+    // AJAX -> sama perilaku dengan Batalkan/Edit Deadline: modal "Lihat
+    // Progres" (kalau lagi kebuka) TETAP terbuka, cuma kartu & isi modal
+    // yang disegerin lewat realtime helper di dalam cycloneSubmitPermintaanAksiAjax.
+    form&&window.cycloneSubmitPermintaanAksiAjax(form,{onSuccess:()=>tutupEditTugasPermintaan()});
+  });
+  document.getElementById('editTugasKonfirmasiBatal')?.addEventListener('click',function(){
+    document.getElementById('editTugasKonfirmasiOverlay')?.classList.remove('open');
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('editTugasKonfirmasiOverlay')?.classList.contains('open'))document.getElementById('editTugasKonfirmasiOverlay').classList.remove('open')});
+
   (function(){
     const modal=document.getElementById('danpusRequestModal');
     const requestForm=modal?.querySelector('form');
@@ -2494,6 +2642,12 @@ body{background:var(--p-bg)!important;color:var(--p-text)}.content{background:va
       // makanya clear-nya digantung ke dua-duanya.
       input.addEventListener('change',clearInvalid);
     }
+    // Diekspos ke window -- modal "Edit Tugas" (makeEditTugasRow(), poin
+    // revisi UAT #3) didefinisikan di LUAR IIFE ini (scope berbeda), jadi
+    // nggak bisa manggil wireRequiredValidation() langsung by name. Tanpa
+    // ini baris task barunya nggak kebagian border merah/pesan wajib-diisi
+    // sama sekali (gagal diam-diam, bukan error).
+    window.wireRequiredValidation=wireRequiredValidation;
     document.querySelectorAll('#danpusRequestModal input[required],#danpusRequestModal textarea[required],#editDeadlinePermintaanModal input[required]').forEach(wireRequiredValidation);
 
     const selectAllBtn=document.getElementById('danpusSelectAllSatuan');

@@ -406,6 +406,18 @@ function initDanpusArchiveMode(){
    });
  }
 
+ // "Edit Tugas" di menu titik-3 kartu aktif (poin revisi UAT #3) -- mekanisme
+ // sama persis dengan bindEditDeadlineButtons() di atas, cuma beda target:
+ // window.bukaEditTugasPermintaan() yang didefinisikan di laporan-danpus.blade.php
+ // / laporan-wadan.blade.php.
+ function bindEditTugasButtons(){
+   list.querySelectorAll('.dcard-edit-tugas-btn').forEach(function(btn){
+     if(btn.dataset.editTugasBound==='1')return;
+     btn.dataset.editTugasBound='1';
+     btn.addEventListener('click',function(e){e.stopPropagation();closeAllMenus();window.bukaEditTugasPermintaan&&window.bukaEditTugasPermintaan(btn);});
+   });
+ }
+
  // Pencarian+filter status+sort kartu -- pengganti initReportFilter({
  // sectionId:'permintaan-laporan', tableSelector:'.request-table', ...})
  // di danpus-report-table-filter.blade.php yang otomatis berhenti kerja
@@ -516,7 +528,7 @@ function initDanpusArchiveMode(){
    apply();
  }
 
- function rebind(){bindMenus();bindArchiveButtons();bindPinButtons();bindEditDeadlineButtons();}
+ function rebind(){bindMenus();bindArchiveButtons();bindPinButtons();bindEditDeadlineButtons();bindEditTugasButtons();}
 
  // ── Realtime kartu (status / progres bar / "x/y tugas selesai" / tombol) ──
  // Kartu Pimpinan dulu cuma di-render server sekali. Di sini kita poll

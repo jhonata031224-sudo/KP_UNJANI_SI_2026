@@ -36,4 +36,16 @@ class PermintaanLaporanTask extends Model
     {
         return $this->hasMany(Laporan::class, 'task_id');
     }
+
+    /**
+     * Task yang sudah ditandai selesai satuan, ATAU pernah ada laporan masuk
+     * untuk task ini (meski sekarang di-uncheck lagi), dikunci dari "Edit
+     * Tugas" -- baik ubah teks maupun hapus. Satuan sudah terlanjur kerja
+     * berdasarkan instruksi yang ada; ngubah/hapus belakangan cuma bikin
+     * bingung (atau, kalau dihapus, bikin laporan yang sudah masuk yatim).
+     */
+    public function isTerkunciUntukEditTugas(): bool
+    {
+        return $this->selesai || $this->laporans->isNotEmpty();
+    }
 }

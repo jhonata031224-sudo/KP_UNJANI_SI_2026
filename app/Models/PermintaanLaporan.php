@@ -115,6 +115,18 @@ class PermintaanLaporan extends Model
     }
 
     /**
+     * Daftar task (checklist) cuma boleh diedit ("Edit Tugas") selama
+     * permintaan masih berjalan -- sama syarat statusnya dengan
+     * isDapatDibatalkan(), tapi method terpisah karena maknanya beda
+     * (ngubah isi task vs batalkan permintaannya) dan supaya aman kalau
+     * salah satu syaratnya nanti perlu didivergenkan.
+     */
+    public function isDapatEditTugas(): bool
+    {
+        return in_array($this->status, [self::STATUS_BELUM, self::STATUS_DIKERJAKAN], true);
+    }
+
+    /**
      * Deadline cuma boleh diedit (dibuka lagi kesempatannya buat satuan)
      * kalau kondisinya "Terlambat", "Dibatalkan", atau laporan finalnya
      * "Ditolak" -- di luar itu (Disetujui/Menunggu pemeriksaan) dianggap
