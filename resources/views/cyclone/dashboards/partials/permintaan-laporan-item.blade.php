@@ -44,17 +44,20 @@
     // (permintaan-laporan-pimpinan-card.blade.php).
     $hasilAkhirDitolak = $statusTampilan === 'Selesai'
         && str_contains(strtolower($permintaan->laporan?->status ?? ''), 'tolak');
-    // Catatan/keterangan penolakan yang ditulis Pimpinan waktu klik "Tolak"
-    // (LaporanController::updateStatus -> laporans.catatan). Sampai sekarang
-    // nilai ini gak pernah muncul di UI satuan sama sekali -- ditarik dari
-    // laporan DITOLAK paling baru yang punya catatan, jadi kebaca juga pas
-    // status permintaan udah balik "Revisi" (laporan_id direset null, tapi
-    // $permintaan->laporans historis tetap simpan yang ditolak + catatannya).
-    // Ikut cocokin status "revisi": pas Pimpinan klik Revisi dari Riwayat
-    // (PermintaanLaporanController::revisiDariRiwayat) status laporan terakhir
-    // di-flip dari "Ditolak" -> "Revisi", tapi teks catatannya TETAP nempel.
+    // Catatan/keterangan yang ditulis Pimpinan waktu klik "Tolak" ATAU
+    // "Setujui" (LaporanController::updateStatus -> laporans.catatan).
+    // Awalnya cuma catatan penolakan yang ditarik -- sekarang catatan
+    // persetujuan (opsional, diisi Pimpinan pas klik Setujui) ikut disertakan
+    // biar satuan juga bisa baca catatan itu, sama seperti catatan penolakan.
+    // Ditarik dari laporan FINAL paling baru yang punya catatan, jadi kebaca
+    // juga pas status permintaan udah balik "Revisi" (laporan_id direset
+    // null, tapi $permintaan->laporans historis tetap simpan laporan lama +
+    // catatannya). Ikut cocokin status "revisi": pas Pimpinan klik Revisi
+    // dari Riwayat (PermintaanLaporanController::revisiDariRiwayat) status
+    // laporan terakhir di-flip dari "Ditolak" -> "Revisi", tapi teks
+    // catatannya TETAP nempel.
     $laporanDitolakTerakhir = $permintaan->laporans
-        ->filter(fn ($l) => (str_contains(strtolower((string) $l->status), 'tolak') || str_contains(strtolower((string) $l->status), 'revisi')) && trim((string) $l->catatan) !== '')
+        ->filter(fn ($l) => (str_contains(strtolower((string) $l->status), 'tolak') || str_contains(strtolower((string) $l->status), 'revisi') || str_contains(strtolower((string) $l->status), 'setuj') || str_contains(strtolower((string) $l->status), 'diterima')) && trim((string) $l->catatan) !== '')
         ->sortByDesc('id')
         ->first();
     $catatanPenolakan = trim((string) ($laporanDitolakTerakhir?->catatan ?? ''));

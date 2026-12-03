@@ -14,15 +14,17 @@
     // (ikut nangkep laporan final ditolak yang laporan_id-nya sudah direset
     // null lewat revisiDariRiwayat, bukan cuma status literal "Revisi").
     $sedangRevisi = $item->isSedangRevisi();
-    // Catatan/keterangan penolakan yang ditulis Pimpinan sendiri waktu klik
-    // "Tolak" (LaporanController::updateStatus -> laporans.catatan). Ditarik
-    // dari laporan DITOLAK paling baru yang ada catatannya, jadi tetap kebaca
-    // pas status udah balik "Revisi" (laporan_id direset null). Sama persis
-    // dengan $catatanPenolakan di kartu satuan (permintaan-laporan-item.blade.php).
+    // Catatan/keterangan yang ditulis Pimpinan sendiri waktu klik "Tolak"
+    // ATAU "Setujui" (LaporanController::updateStatus -> laporans.catatan).
+    // Ditarik dari laporan FINAL paling baru yang ada catatannya, jadi tetap
+    // kebaca pas status udah balik "Revisi" (laporan_id direset null). Sama
+    // persis dengan $catatanPenolakan di kartu satuan
+    // (permintaan-laporan-item.blade.php) -- termasuk sekarang ikut nangkep
+    // catatan persetujuan (opsional), bukan cuma penolakan.
     // Ikut cocokin "revisi" -- revisiDariRiwayat() nge-flip status laporan
     // terakhir "Ditolak" -> "Revisi" tapi teks catatannya tetap ada.
     $laporanDitolakTerakhir = $item->laporans
-        ->filter(fn ($l) => (str_contains(strtolower((string) $l->status), 'tolak') || str_contains(strtolower((string) $l->status), 'revisi')) && trim((string) $l->catatan) !== '')
+        ->filter(fn ($l) => (str_contains(strtolower((string) $l->status), 'tolak') || str_contains(strtolower((string) $l->status), 'revisi') || str_contains(strtolower((string) $l->status), 'setuj') || str_contains(strtolower((string) $l->status), 'diterima')) && trim((string) $l->catatan) !== '')
         ->sortByDesc('id')
         ->first();
     $catatanPenolakan = trim((string) ($laporanDitolakTerakhir?->catatan ?? ''));

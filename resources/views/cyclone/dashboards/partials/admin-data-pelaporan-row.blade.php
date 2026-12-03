@@ -30,7 +30,7 @@
   $plDeadlineHidden = !in_array($plStatus, ['Terbaru', 'Sedang diproses', 'Terlambat', 'Revisi'], true);
   $plDeadlineClass = $pl->isTerlambat() ? 'bad' : ($pl->deadline_at && $pl->deadline_at->diffInHours(now()) <= 24 ? 'near' : 'normal');
   $plCatatanPenolakan = trim((string) ($pl->laporans
-      ->filter(fn ($l) => (str_contains(strtolower((string) $l->status), 'tolak') || str_contains(strtolower((string) $l->status), 'revisi')) && trim((string) $l->catatan) !== '')
+      ->filter(fn ($l) => (str_contains(strtolower((string) $l->status), 'tolak') || str_contains(strtolower((string) $l->status), 'revisi') || str_contains(strtolower((string) $l->status), 'setuj') || str_contains(strtolower((string) $l->status), 'diterima')) && trim((string) $l->catatan) !== '')
       ->sortByDesc('id')
       ->first()?->catatan ?? ''));
   $plTasksJson = $pl->tasks->sortBy('urutan')->values()->map(function ($task) {
