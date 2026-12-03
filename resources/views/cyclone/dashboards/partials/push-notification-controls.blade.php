@@ -200,18 +200,47 @@
     if (document.getElementById('cycloneNotifBanner')) return;
 
     var style = document.createElement('style');
+    // Desktop (default): banner di bawah layar, seperti sebelumnya.
+    // HP (lebar <= 768px): pop-up modal di TENGAH layar dengan latar redup,
+    // supaya pengguna langsung terarah ke tombol Aktifkan Notifikasi.
     style.textContent =
       '#cycloneNotifBanner{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:950;margin:0 auto;max-width:520px;padding:14px 16px;border-radius:14px;background:var(--panel,#fff);color:var(--text,#22281f);border:1px solid var(--gold-solid,#d9920b);border-left-width:5px;box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:13.5px;line-height:1.45}' +
       '#cycloneNotifBanner strong{display:block;font-size:14.5px;margin-bottom:4px}' +
+      '#cycloneNotifBanner .cnb-icon{display:none}' +
       '#cycloneNotifBanner .cnb-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}' +
       '#cycloneNotifBanner button{flex:1 1 140px;min-height:44px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--border-strong,rgba(150,110,20,.4));background:transparent;color:inherit}' +
-      '#cycloneNotifBanner button.cnb-primary{border-color:transparent;background:linear-gradient(135deg,var(--gold-solid-bright,#FF9800),var(--gold-solid,#d9920b));color:var(--on-gold,#241a05)}';
+      '#cycloneNotifBanner button.cnb-primary{border-color:transparent;background:linear-gradient(135deg,var(--gold-solid-bright,#FF9800),var(--gold-solid,#d9920b));color:var(--on-gold,#241a05)}' +
+      '#cycloneNotifBackdrop{display:none}' +
+      '@media (max-width:768px){' +
+        '#cycloneNotifBackdrop{display:block;position:fixed;inset:0;z-index:950;background:rgba(2,6,10,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:cnbFade .2s ease both}' +
+        ':root[data-theme="light"] #cycloneNotifBackdrop{background:rgba(40,32,14,.45)}' +
+        '#cycloneNotifBanner{z-index:951;left:50%;right:auto;top:50%;bottom:auto;margin:0;width:calc(100% - 40px);max-width:380px;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;box-sizing:border-box;padding:26px 22px 20px;border-radius:20px;border-left-width:1px;text-align:center;font-size:14px;line-height:1.55;box-shadow:0 24px 64px rgba(0,0,0,.5);transform:translate(-50%,-50%);animation:cnbPop .22s ease both}' +
+        '#cycloneNotifBanner .cnb-icon{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto 14px;border-radius:50%;background:var(--gold-dim,rgba(255,152,0,.16));color:var(--gold-bright,#FF9800)}' +
+        '#cycloneNotifBanner .cnb-icon svg{width:28px;height:28px}' +
+        '#cycloneNotifBanner strong{font-size:18px;margin-bottom:8px}' +
+        '#cycloneNotifBanner .cnb-actions{flex-direction:column;gap:10px;margin-top:20px}' +
+        '#cycloneNotifBanner button{flex:0 0 auto;width:100%;min-height:48px;font-size:14.5px}' +
+      '}' +
+      '@keyframes cnbFade{from{opacity:0}to{opacity:1}}' +
+      '@keyframes cnbPop{from{opacity:0;transform:translate(-50%,-47%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}' +
+      '@media (prefers-reduced-motion:reduce){#cycloneNotifBanner,#cycloneNotifBackdrop{animation:none!important}}';
     document.head.appendChild(style);
+
+    // Latar redup hanya tampil di HP (CSS menyembunyikannya di desktop).
+    var backdrop = document.createElement('div');
+    backdrop.id = 'cycloneNotifBackdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
 
     var box = document.createElement('div');
     box.id = 'cycloneNotifBanner';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Aktifkan notifikasi');
+
+    // Ikon lonceng (hanya tampil di mode pop-up HP).
+    var icon = document.createElement('div');
+    icon.className = 'cnb-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 
     var title = document.createElement('strong');
     var text = document.createElement('div');
@@ -221,6 +250,7 @@
     function close(simpan) {
       if (simpan) { try { sessionStorage.setItem(dismissKey, '1'); } catch (e) {} }
       if (box.parentNode) box.parentNode.removeChild(box);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
     }
     function tombol(label, primary, onClick) {
       var b = document.createElement('button');
@@ -251,9 +281,11 @@
       tombol('Nanti', false, function () { close(true); });
     }
 
+    box.appendChild(icon);
     box.appendChild(title);
     box.appendChild(text);
     box.appendChild(actions);
+    document.body.appendChild(backdrop);
     document.body.appendChild(box);
   }
 
