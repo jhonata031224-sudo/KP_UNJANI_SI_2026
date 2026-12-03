@@ -141,7 +141,7 @@
             @if($bisaEditTugas)
             <button type="button" class="dcard-menu-item dcard-edit-tugas-btn" data-permintaan-id="{{ $item->id }}" data-perihal="{{ e($item->perihal) }}" data-tasks="{{ $tasksJson }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-                Edit Tugas
+                Edit Task
             </button>
             @endif
             {{-- "Ubah Deadline" cuma buat status Terlambat/Dibatalkan -- dulu
@@ -174,7 +174,7 @@
         <div class="dcard-menu">
             <button type="button" class="dcard-menu-item dcard-edit-tugas-btn" data-permintaan-id="{{ $item->id }}" data-perihal="{{ e($item->perihal) }}" data-tasks="{{ $tasksJson }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-                Edit Tugas
+                Edit Task
             </button>
         </div>
     </div>
