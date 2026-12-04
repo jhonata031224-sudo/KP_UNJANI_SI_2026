@@ -112,7 +112,8 @@ class PengingatSuratProfilTest extends TestCase
         LaporanSurat::create([
             'satuan_id' => $danpus->satuan_id, 'user_id' => $danpus->id,
             'tujuan_satuan_id' => $duktek->satuan_id, 'perihal' => 'SURAT TUNGGU BALAS',
-            'kategori' => 'Umum', 'deskripsi' => 'isi', 'prioritas' => 'Biasa', 'siklus' => 1,
+            'kategori' => 'Umum', 'deskripsi' => 'isi', 'lampiran_path' => 'lampiran-surat/x.pdf',
+            'prioritas' => 'Biasa', 'siklus' => 1,
             'status' => LaporanSurat::STATUS_DIKONFIRMASI,
         ]);
 
